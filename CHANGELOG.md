@@ -2,7 +2,7 @@
 
 版本号写在 `Mavuika.json` 的 `version`，发布包放在 `publish/`，旧包放在 `publish/archive/`。
 
-## 未发布（工作区开发中 · 2026-11-18）
+## v0.0.4 · 2026-11-18（游戏 0.111.x）
 
 **核心机制与官方接口重构（解决 15 项策划与 Bug 清单）**
 - **清除状态栏内部追踪污染（严重 Bug）**：删除 `AttackTrackerPower`、`WoundTrackerPower`、`FlamestriderRidingPower`、`NightsoulLedgerPower` 与多余的 `FireWallDrawPower`，新增 `CombatTracker` 全面改走官方 `CombatManager.Instance.History` 与 RitsuLib 官方全局钩子 `SecondaryResourceHook.RegisterGlobalListener`，不再往任何角色挂载追踪状态、不再影响其他角色，同时修复 `SunsFall`（落日）此前永远为 0 伤害的问题
