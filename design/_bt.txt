@@ -1,0 +1,1 @@
+BurningStrike: BlessedText 里用了不存在的变量 ['HpLoss']（实际有 ['Damage', 'HpLossBlessed', 'HpLossReal']）

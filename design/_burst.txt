@@ -1,0 +1,27 @@
+public static class Burst
+{
+    public static bool CanPay(Player player, int amount) => Nightsoul.Get(player) >= amount;
+
+    /// <summary>扣掉指定数量，返回实际扣掉的数量。单次迸发最多 40 点。</summary>
+    public static async Task<int> Pay(Player player, int amount, AbstractModel? source = null)
+    {
+        var have = Nightsoul.Get(player);
+        var want = Math.Min(amount, MainFile.MaxBurstPerTrigger);
+        var spend = Math.Min(have, want);
+        if (spend <= 0)
+        {
+            return 0;
+        }
+
+        await SecondaryResourceCmd.Lose(player, MainFile.Nightsoul.Id, spend, source);
+        await Powers.CrucibleOfLifePower.OnNightsoulSpent(player, spend);
+        await Cards.NightWardenPower.OnNightsoulTouched(player);
+        Cards.NightsoulLedgerPower.Record(player, amount);
+        await Cards.LeyLineCommunionPower.OnGained(player, amount);
+        await Cards.MoltenFlamePower.OnNightsoulSpent(player, spend);
+        return spend;
+    }
+
+    /// <summary>扣掉全部夜魂，返回实际扣掉的数量。</summary>
+    public static Task<int> PayAll(Player player, AbstractModel? source = null) => Pay(player, int.MaxValue, source);
+}

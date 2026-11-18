@@ -1,0 +1,23 @@
+M001 | 打击 | StrikeMavuika | 1 | 基础 | 夜魂加持
+M002 | 防御 | DefendMavuika | 1 | 基础 | 夜魂加持
+M003 | 解放 | Liberation | 1 | 基础 | 
+M004 | 织命重击 | FateWeaverStrike | 2 | 基础 | 迸发
+M005 | 死生之炉 | CrucibleOfLife | 3 | 罕见 | 
+M006 | 坠日斩 | SunfallSlash | 3 | 罕见 | 迸发
+M007 | 火神形态 | PyroArchonForm | 3 | 罕见 | 
+M008 | 人之名 | NameOfHumanity | 1 | 罕见 | 
+M009 | 圣火竞技 | SacredFlameArena | 0 | 稀有 | 
+M010 | 焚曜 | BlazingSun | 1 | 普通 | 
+M011 | 横劈 | SideSlash | 1 | 普通 | 夜魂加持
+M012 | 炎花 | FlameBlossom | 2 | 普通 | 夜魂加持
+M013 | 横刀 | BladeWard | 2 | 普通 | 
+M014 | 蹲防 | CrouchGuard | 1 | 普通 | 夜魂加持
+M015 | 积蓄火花 | GatheringSpark | 1 | 普通 | 夜魂加持
+M016 | 夜魂防御 | NightsoulWard | 1 | 稀有 | 迸发
+M004 |  |  |  |  | 
+--- kw ---
+关键词 | 英文/枚举名 | 类型 | 说明 | 状态
+夜魂加持 | NightsoulBlessed | 卡牌关键词（自定义） | 只要拥有夜魂值，便改为触发夜魂加持的效果。夜魂归零自动退出。 | 已实现
+迸发 | Burst | 卡牌关键词（自定义） | 若有足够的夜魂值，消耗对应数量以触发额外效果；夜魂不足时这张牌照常打出，只是不触发额外效果。 | 待做
+夜魂 | Nightsoul | 资源 | 独立资源，上限 100，开战 10、每回合结束 -5。 | 已实现
+消耗 | Exhaust | 卡牌关键词 | 打出后本场战斗移除。 | 原生

@@ -1,0 +1,42 @@
+### E:\桃乐丝1\projects\Mavuika\MavuikaCode\Cards\BraveBatch.cs
+101: 
+102:     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
+103: 
+104:     protected override IEnumerable<DynamicVar> CanonicalVars =>
+105:     [
+106:         new CalculationBaseVar(0m),
+107:         new ExtraDamageVar(1m),
+108:         new CalculatedDamageVar(ValueProp.Move).WithMultiplier(
+109:             (CardModel card, Creature? _) =>
+110:                 card.Owner is null ? 0m : Math.Floor(Nightsoul.Get(card.Owner) / 2m))
+111:     ];
+112: 
+113:     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+114:     {
+115:         await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+116:             .FromCard(this)
+117:             .TargetingAllOpponents(CombatState!)
+118:             .WithHitFx("vfx/vfx_attack_slash")
+119:             .Execute(choiceContext);
+120:     }
+### E:\桃乐丝1\projects\Mavuika\MavuikaCode\Cards\SurgeBatch.cs
+25: 
+26:     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+27: 
+28:     protected override IEnumerable<DynamicVar> CanonicalVars =>
+29:     [
+30:         new CalculationBaseVar(0m),
+31:         new ExtraDamageVar(1m),
+32:         new CalculatedDamageVar(ValueProp.Move).WithMultiplier(
+33:             (CardModel card, Creature? _) =>
+34:             {
+35:                 if (card.Owner is not { } owner)
+36:                 {
+37:                     return 0m;
+38:                 }
+39: 
+40:                 var total = NightsoulLedgerPower.TotalOf(owner.Creature);
+41:                 return Nightsoul.IsBlessed(owner) ? Math.Floor(total * (1m + BlessedRatio)) : total;
+42:             })
+43:     ];
+44: 

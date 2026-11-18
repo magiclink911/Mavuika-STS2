@@ -1,0 +1,62 @@
+### E:\桃乐丝1\projects\Mavuika\MavuikaCode\Cards\NightBatch.cs
+196:         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+197:     {
+198:         if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
+199:         {
+200:             return;
+201:         }
+202: 
+203:         var attacks = PileType.Discard.GetPile(player).Cards
+204:             .Where(c => c.Type == CardType.Attack)
+205:             .ToList();
+206: 
+207:         if (attacks.Count == 0)
+208:         {
+209:             return;
+210:         }
+211: 
+212:         var picked = await CardSelectCmd.FromCombatPile(
+213:             new ThrowingPlayerChoiceContext(),
+214:             PileType.Discard.GetPile(player),
+215:             player,
+216:             new CardSelectorPrefs(SelectionScreenPrompt, 1),
+217:             c => c.Type == CardType.Attack);
+218: 
+219:         foreach (var card in picked)
+220:         {
+221:             var target = card.TargetType == TargetType.AnyEnemy
+222:                 ? combatState.Enemies.FirstOrDefault(e => !e.IsDead)
+223:                 : Owner;
+224: 
+225:             await CardCmd.AutoPlay(new ThrowingPlayerChoiceContext(), card, target);
+### E:\桃乐丝1\projects\Mavuika\MavuikaCode\Cards\BurnStreamCards.cs
+166:     public override async Task AfterSideTurnStart(
+167:         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+168:     {
+169:         if (!participants.Contains(Owner) || Owner.Player is not { } player)
+170:         {
+171:             return;
+172:         }
+173: 
+174:         Flash();
+175: 
+176:         await CreatureCmd.Damage(
+177:             new ThrowingPlayerChoiceContext(), Owner, Amount,
+178:             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner);
+179: 
+180:         await PlayerCmd.GainEnergy(1, player);
+181:     }
+182: }
+183: 
+184: /// <summary>夜神契约的能力本体：每次失去生命，获得等量夜魂。</summary>
+185: public class NightLordPactPower : MavuikaPower
+186: {
+187:     public override PowerType Type => PowerType.Buff;
+188: 
+189:     public override PowerStackType StackType => PowerStackType.Single;
+190: 
+191:     public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
+192:     {
+193:         if (creature != Owner || delta >= 0)
+194:         {
+195:             return;

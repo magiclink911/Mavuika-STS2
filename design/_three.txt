@@ -1,0 +1,39 @@
+########## UnstableBurning (BraveBatch.cs)
+public class UnstableBurning() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
+{
+    public const int Hp = 3;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await CreatureCmd.Damage(
+            choiceContext, Owner.Creature, Hp,
+            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creature);
+
+        await CreatureCmd.Heal(Owner.Creature, Hp);
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+
+        if (IsUpgraded)
+        {
+            await PlayerCmd.GainEnergy(1, Owner);
+        }
+    }
+}
+
+########## PyroArchonForm (PyroArchonForm.cs)
+public class PyroArchonForm() : MavuikaCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
+{
+    protected override int CanonicalEnergyCost => IsUpgraded ? 2 : 3;
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await PowerCmd.Apply<PyroArchonFormPower>(
+            choiceContext,
+            Owner.Creature,
+            1m,
+            Owner.Creature,
+            this);
+    }
+}
+

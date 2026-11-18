@@ -1,0 +1,96 @@
+public class PilgrimPower : Powers.MavuikaPower
+{
+    private readonly HashSet<ModelId> _seen = new();
+
+    public bool Auto { get; set; }
+
+    public override PowerType Type => PowerType.Buff;
+
+    public override PowerStackType StackType => PowerStackType.Single;
+
+    public int SeenCount => _seen.Count;
+
+    public bool HasSeen(ModelId id) => _seen.Contains(id);
+
+    public void Mark(ModelId id) => _seen.Add(id);
+
+    public bool AllSeen => _seen.Count >= TribeCards.Length;
+
+    public override async Task AfterSideTurnStart(
+        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (Auto && side == CombatSide.Player && participants.Contains(Owner))
+        {
+            await GrantNext(new ThrowingPlayerChoiceContext());
+        }
+    }
+
+    public async Task GrantNext(PlayerChoiceContext choiceContext)
+    {
+        if (Owner.Player is not { } player)
+        {
+            return;
+        }
+
+        if (AllSeen)
+        {
+            return;
+        }
+
+        var remaining = TribeCards
+            .Select(m => ModelDb.GetById<CardModel>(m))
+            .Where(c => !_seen.Contains(c.Id))
+            .ToList();
+
+        if (remaining.Count == 0)
+        {
+            return;
+        }
+
+        var pick = remaining[Random.Shared.Next(remaining.Count)];
+        var combat = Owner.CombatState;
+        if (combat is null)
+        {
+            return;
+        }
+
+        Flash();
+        var card = combat.CreateCard(pick, player);
+        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
+    }
+
+    public static readonly ModelId[] TribeCards =
+    [
+        ModelDb.Card<TribeOfSprings>().Id,
+        ModelDb.Card<ChildrenOfEcho>().Id,
+        ModelDb.Card<LordOfSmoke>().Id,
+        ModelDb.Card<HangingWoods>().Id,
+        ModelDb.Card<NationOfWolu>().Id,
+        ModelDb.Card<FeatherFlowerGuild>().Id,
+    ];
+
+    /// <summary>打出部族牌时记账，集齐就发奖励。</summary>
+    public static async Task Witness(Player player, ModelId id, PlayerChoiceContext choiceContext)
+    {
+        if (player.Creature.GetPower<PilgrimPower>() is not { } power)
+        {
+            return;
+        }
+
+        power.Mark(id);
+
+        if (!power.AllSeen)
+        {
+            return;
+        }
+
+        var combat = player.Creature.CombatState;
+        if (combat is null)
+        {
+            return;
+        }
+
+        var reward = combat.CreateCard(ModelDb.Card<UnitedFront>(), player);
+        await CardPileCmd.AddGeneratedCardToCombat(reward, PileType.Hand, player);
+    }
+}

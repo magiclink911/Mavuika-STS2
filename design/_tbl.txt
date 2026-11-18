@@ -1,0 +1,20 @@
+max_row 209 max_col 16
+表头: ['编号', '中文名', '英文类名', '费用', '类别', '稀有度', '目标', '关键词', '未升级 · 平时效果', '未升级 · 夜魂加持效果', '升级后 · 平时效果', '升级后 · 夜魂加持效果', '实现备注', '控制台ID', '状态', '多人']
+
+衍生物行:
+  r92 T001 燃素 (Phlogiston) 费用=0 类别=技能
+  r200 T002 流泉之众 (TribeOfSprings) 费用=2 类别=能力
+  r201 T003 回声之子 (ChildrenOfEcho) 费用=2 类别=能力
+  r202 T004 烟谜主 (LordOfSmoke) 费用=2 类别=能力
+  r203 T005 悬木人 (HangingWoods) 费用=2 类别=能力
+  r204 T006 沃陆之邦 (NationOfWolu) 费用=2 类别=能力
+  r205 T007 花羽会 (FeatherFlowerGuild) 费用=2 类别=能力
+  r206 T008 众志成城 (UnitedFront) 费用=0 类别=能力
+
+最后 6 行:
+  r204: ['T006', '沃陆之邦', 'NationOfWolu', 2, '能力', '衍生物', '自己']
+  r205: ['T007', '花羽会', 'FeatherFlowerGuild', 2, '能力', '衍生物', '自己']
+  r206: ['T008', '众志成城', 'UnitedFront', 0, '能力', '衍生物', '自己']
+  r207: ['M089', None, None, None, '技能', '罕见', None]
+  r208: ['M090', None, None, None, '技能', '罕见', None]
+  r209: ['M091', None, None, None, '技能', '罕见', None]

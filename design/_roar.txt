@@ -1,0 +1,19 @@
+public class EngineRoar() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
+{
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
+    public const int Count = 2;
+
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await PhlogistonFactory.Push(choiceContext, Owner, Count, IsUpgraded, topOfDeck: false);
+    }
+}
+
+/// <summary>椹拌疆锛氭墦浜哄苟鎶婁竴寮犵噧绱犳斁鍒版娊鐗屽爢椤躲€?/summary>
+
+=== 表格 ===
+平时: 将 2 张「燃素」洗入抽牌堆。
+升级: 将 2 张升级后的「燃素」洗入抽牌堆。

@@ -1,0 +1,11 @@
+max_row=100 max_col=16
+r1: ['玛薇卡 · 卡牌配置表 v15（按稀有度排序；衍生牌在最后；末两行为多人牌位）', None, None, None, None, None, None]
+r2: ['编号', None, None, None, None, None, None]
+r3: ['M001', '打击', 'StrikeMavuika', 1, '攻击', '基础', '单体敌人']
+r4: ['M002', '防御', 'DefendMavuika', 1, '技能', '基础', '自己']
+r5: ['M003', '解放', 'Liberation', 1, '攻击', '基础', '全体敌人']
+r6: ['M004', '织命重击', 'FateWeaverStrike', 2, '攻击', '基础', '单体敌人']
+r7: ['M010', '焚曜', 'BlazingSun', 1, '攻击', '普通', '单体敌人']
+
+列宽: {'A': 8.0, 'B': 14.0, 'C': 22.0, 'D': 6.0, 'E': 8.0, 'F': 9.0, 'G': 10.0, 'I': 40.0}
+merged: {<MergedCellRange A1:P1>, <MergedCellRange A2:M2>, <MergedCellRange A1:M1>}

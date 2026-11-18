@@ -1,0 +1,12 @@
+public class BurningHeart() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+{
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Damage", 5m)];
+
+    protected override void OnUpgrade() => DynamicVars["Damage"].UpgradeValueBy(2m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await PowerCmd.Apply<BurningHeartPower>(
+            choiceContext, Owner.Creature, DynamicVars["Damage"].BaseValue, Owner.Creature, this);
+    }
+}

@@ -1,0 +1,22 @@
+245: 
+246:         for (var i = 0; i < 2; i++)
+247:         {
+248:             var target = cardPlay.Target;
+249:             if (target.IsDead)
+250:             {
+251:                 break;
+252:             }
+253: 
+254:             // 对护甲的部分双倍：1 点格挡只吃 0.5 点伤害，溢出的部分照常打生命。
+255:             var blockLoss = Math.Min(target.Block, amount * 2m);
+256:             if (blockLoss > 0)
+257:             {
+258:                 await CreatureCmd.LoseBlock(target, blockLoss);
+259:             }
+260: 
+261:             var toHp = amount - blockLoss / 2m;
+262:             if (toHp > 0)
+263:             {
+264:                 await CreatureCmd.Damage(
+265:                     choiceContext, target, toHp,
+266:                     ValueProp.Unpowered | ValueProp.Move, Owner.Creature);

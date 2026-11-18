@@ -1,0 +1,13 @@
+OK 引擎轰鸣     EngineRoar               表=True 词条=True 提示=True 
+OK 驰轮       FlamestriderRush         表=True 词条=True 提示=True 
+OK 古名解放     AncientNameRelease       表=True 词条=True 提示=True 
+OK 尾焰       TailFlame                表=True 词条=True 提示=True 
+OK 加速       Accelerate               表=True 词条=True 提示=True 
+OK 驰轮车冲刺    FlamestriderCharge       表=True 词条=True 提示=True 
+OK 过载       Overload                 表=True 词条=True 提示=True 
+OK 要加速了！    SpeedUp                  表=True 词条=True 提示=True 
+OK 狂飙       FullThrottle             表=True 词条=True 提示=True 
+OK 谁要阻拦！    WhoDaresStop             表=True 词条=True 提示=True 
+OK 暴力摩托     MotorViolence            表=True 词条=True 提示=True 
+OK 龙族之心     Dragonheart              表=True 词条=True 提示=True 
+OK 无尽赛道     EndlessTrack             表=True 词条=True 提示=True 

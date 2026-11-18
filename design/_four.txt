@@ -1,0 +1,55 @@
+########## Drift (Drift.cs)
+public class Drift() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+{
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        FlamestriderHandler.DiscountBestInHand(Owner);
+    }
+}
+
+########## PrairieFire (EasyBatch.cs)
+public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+{
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override int CanonicalEnergyCost =>
+        Owner is not null && Nightsoul.IsBlessed(Owner) ? 0 : 2;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(20m, ValueProp.Move)];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);
+
+    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .FromCard(this, cardPlay)
+            .TargetingAllOpponents(CombatState!)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+
+########## HeroesPilgrimage (TribeBatch.cs)
+public class HeroesPilgrimage() : MavuikaCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
+{
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var power = await PowerCmd.Apply<PilgrimPower>(
+            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+
+        if (power is not null)
+        {
+            power.Auto = true;
+            await power.GrantNext(choiceContext);
+        }
+    }
+}
+

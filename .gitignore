@@ -1,0 +1,17 @@
+.godot/
+bin/
+/android/
+.git/
+.idea/
+.vs/
+publish/*.zip
+Properties/
+packages/
+.editorconfig
+*.user
+Directory.Build.props
+publish/archive/
+ref/
+design/~$*
+*.pdb
+publish/content/

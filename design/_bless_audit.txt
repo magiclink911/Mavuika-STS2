@@ -1,0 +1,19 @@
+OK  打击 (StrikeMavuika) 关键词=夜魂加持 加持=造成 7 点伤害。
+OK  防御 (DefendMavuika) 关键词=夜魂加持 加持=获得 6 点格挡。
+OK  横劈 (SideSlash) 关键词=夜魂加持 加持=造成14伤害.
+OK  炎花 (FlameBlossom) 关键词=夜魂加持 加持=随机造成13点伤害，抽3张牌.
+OK  蹲防 (CrouchGuard) 关键词=夜魂加持 加持=获得 13点格挡
+OK  积蓄火花 (GatheringSpark) 关键词=夜魂加持 加持=获得 7点格挡，下回合开始获得1费。
+OK  燃烧猛击 (BurningStrike) 关键词=None 加持=失去 2 点生命，造成 15 点伤害。
+OK  完全燃烧 (CompleteCombustion) 关键词=None 加持=失去 3 点生命，抽 3 张牌。
+OK  神名解放 (GodNameRelease) 关键词=夜魂加持 加持=额外造成3伤害。
+OK  火墙 (FireWall) 关键词=夜魂加持 加持=额外获得3格挡。
+OK  双生之火 (TwinFlame) 关键词=夜魂加持 加持=额外造成1次伤害
+OK  死境 (DeathsThreshold) 关键词=None 加持=额外恢复3点生命。
+OK  谁要阻拦！ (WhoDaresStop) 关键词=驰轮车 加持=每张额外造成3伤害。
+OK  炙魂斩 (ScorchingSoul) 关键词=None 加持=额外抽一张牌。
+OK  燎原 (PrairieFire) 关键词=夜魂加持 加持=这张牌不消耗费用
+OK  暴力摩托 (MotorViolence) 关键词=驰轮车 加持=将 1 张「燃素」放入手牌
+OK  破夜的焰光 (NightbreakFlame) 关键词=消耗 加持=改为可以消耗3张不限类别的牌
+OK  强硬奋战 (StubbornStruggle) 关键词=None 加持=伤害增加4点
+OK  落日 (SunsFall) 关键词=None 加持=伤害增加20%

@@ -1,0 +1,21 @@
+﻿{
+  "id": "Mavuika",
+  "name": "玛薇卡",
+  "author": "苦花",
+  "description": "原神的火神玛薇卡：以生命换夜魂，以夜魂点火的角色。非官方同人作品 ｜ 制作：苦花 & 桃乐丝",
+  "version": "v0.0.1",
+  "min_game_version": "0.111.0",
+  "has_pck": true,
+  "has_dll": true,
+  "dependencies": [
+    {
+      "id": "BaseLib",
+      "min_version": "3.4.8"
+    },
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.6.14"
+    }
+  ],
+  "affects_gameplay": true
+}

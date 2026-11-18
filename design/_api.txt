@@ -1,0 +1,44 @@
+FromCard BlazingSun.cs:31 -> (this)
+FromCard BraveBatch.cs:48 -> (this)
+FromCard BraveBatch.cs:111 -> (this)
+FromCard BraveBatch.cs:152 -> (this)
+Damage   BraveBatch.cs:68 ->              choiceContext, Owner.Creature, Hp,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creature);          await Creatu
+Damage   BraveBatch.cs:147 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creatu
+Damage   BraveBatch.cs:228 ->              new ThrowingPlayerChoiceContext(),             combatState.Enemies,             Amount,             ValueProp.Move,             Owner);     } } 
+FromCard BurnStreamCards.cs:46 -> (this)
+FromCard BurnStreamCards.cs:130 -> (this)
+Damage   BurnStreamCards.cs:41 ->              choiceContext, Owner.Creature, hpLoss,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, (CardModel?)null);          await 
+Damage   BurnStreamCards.cs:72 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this);      
+Damage   BurnStreamCards.cs:96 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this);      
+Damage   BurnStreamCards.cs:182 ->              new ThrowingPlayerChoiceContext(), Owner, Amount,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner);          await 
+FromCard EasyBatch.cs:89 -> (this)
+Damage   EasyBatch.cs:25 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creatu
+FromCard FateWeaverStrike.cs:46 -> (this)
+FromCard FinalBatch.cs:84 -> (this)
+FromCard FinalBatch.cs:151 -> (this)
+Damage   FinalBatch.cs:113 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creatu
+FromCard FlameBatch.cs:40 -> (this)
+Damage   FlameBatch.cs:172 ->              choiceContext,             combatState.Enemies,             missing * ScorchedEarth.Multiplier,             ValueProp.Unpowered | ValueProp.Move,  
+FromCard FlameBlossom.cs:30 -> (this)
+FromCard FlamestriderBatch2.cs:45 -> (this)
+FromCard FlamestriderBatch2.cs:77 -> (this)
+FromCard FlamestriderBatch2.cs:125 -> (this)
+FromCard FlamestriderCards.cs:96 -> (this)
+FromCard GodNameRelease.cs:71 -> (SourceCard)
+FromCard Liberation.cs:23 -> (this)
+FromCard MightBatch.cs:62 -> (this)
+FromCard MightBatch.cs:92 -> (this)
+Damage   MightBatch.cs:85 ->              choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creatu
+FromCard RareBatch.cs:222 -> (this)
+Damage   RareBatch.cs:264 ->                      choiceContext, target, toHp,                     ValueProp.Unpowered | ValueProp.Move, Owner.Creature);             }         }     } }  //
+FromCard ReigniteWill.cs:78 -> (this)
+FromCard ReigniteWill.cs:103 -> (this)
+Damage   ReigniteWill.cs:98 ->              choiceContext, Owner.Creature, 3m,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner.Creature);          await Damage
+FromCard SideSlash.cs:33 -> (this)
+FromCard StrikeMavuika.cs:35 -> (this)
+FromCard SunfallSlash.cs:37 -> (this)
+FromCard SurgeBatch.cs:36 -> (this)
+FromCard SurgeBatch.cs:133 -> (this)
+FromCard SurgeBatch.cs:176 -> (this)
+FromCard TheNamedMoment.cs:21 -> (this)
+Damage   CrucibleOfLifePower.cs:66 ->              choiceContext,             Owner,             printedCost,             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,             Ow

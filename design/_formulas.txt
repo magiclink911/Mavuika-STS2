@@ -1,0 +1,231 @@
+########## StubbornStruggle (BraveBatch.cs)
+public class StubbornStruggle() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+{
+    public const int BlessedPain = 4;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(9m, ValueProp.Move),
+        new DynamicVar("Smash", 36m)
+    ];
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(3m);
+        DynamicVars["Smash"].UpgradeValueBy(4m);
+    }
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override bool ShouldGlowGoldInternal =>
+        PileType.Hand.GetPile(Owner).Cards.Any(c => c.Type == CardType.Status);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var hasStatus = PileType.Hand.GetPile(Owner).Cards.Any(c => c.Type == CardType.Status);
+        var amount = (hasStatus ? DynamicVars["Smash"].BaseValue : DynamicVars.Damage.BaseValue)
+                     + (Nightsoul.IsBlessed(Owner) ? BlessedPain : 0m);
+
+        await DamageCmd.Attack(amount)
+            .FromCard(this)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+
+########## DeathbedBlaze (BurnStreamCards.cs)
+public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+{
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(24m, ValueProp.Move),
+        new DynamicVar("LowHpDamage", 48m)
+    ];
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(6m);
+        DynamicVars["LowHpDamage"].UpgradeValueBy(12m);
+    }
+
+    protected bool IsWounded =>
+        Owner.Creature.CurrentHp * 2 < Owner.Creature.MaxHp;
+
+    protected override bool ShouldGlowGoldInternal => IsWounded;
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var amount = IsWounded
+            ? DynamicVars["LowHpDamage"].BaseValue
+            : DynamicVars.Damage.BaseValue;
+
+        await DamageCmd.Attack(amount)
+            .FromCard(this)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+
+########## FateWeaverStrike (FateWeaverStrike.cs)
+public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
+{
+    public const int BurstCost = 10;
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+
+    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) >= BurstCost;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(12m, ValueProp.Move),
+        new DynamicVar("BurstDamage", 24m)
+    ];
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(6m);
+        DynamicVars["BurstDamage"].UpgradeValueBy(6m);
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var amount = DynamicVars.Damage.BaseValue;
+
+        if (Burst.CanPay(Owner, BurstCost))
+        {
+            await Burst.Pay(Owner, BurstCost, this);
+            amount = DynamicVars["BurstDamage"].BaseValue;
+        }
+
+        await DamageCmd.Attack(amount)
+            .FromCard(this)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+
+########## BurnOut (FlamestriderBatch2.cs)
+public class BurnOut() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
+{
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(20m, ValueProp.Move),
+        new DynamicVar("PerNightsoul", 1m)
+    ];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(8m);
+
+    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var spent = await Burst.PayAll(Owner, this);
+        var amount = DynamicVars.Damage.BaseValue + spent * DynamicVars["PerNightsoul"].BaseValue;
+
+        var command = await DamageCmd.Attack(amount)
+            .FromCard(this)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+
+        var killed = command.Results
+            .SelectMany(results => results)
+            .Any(result => result.WasTargetKilled);
+
+        if (killed && spent > 0)
+        {
+            await Nightsoul.Gain(Owner, spent, this);
+        }
+    }
+}
+
+########## SunfallSlash (SunfallSlash.cs)
+public class SunfallSlash() : MavuikaCard(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+{
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+
+    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(12m, ValueProp.Move),
+        new DynamicVar("PerNightsoul", 1m)
+    ];
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars["PerNightsoul"].UpgradeValueBy(1m);
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var spent = await Burst.PayAll(Owner, this);
+        var amount = DynamicVars.Damage.BaseValue + spent * DynamicVars["PerNightsoul"].BaseValue;
+
+        await DamageCmd.Attack(amount)
+            .FromCard(this)
+            .TargetingAllOpponents(CombatState!)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+
+########## WhoDaresStop (SurgeBatch.cs)
+public class WhoDaresStop() : MavuikaCard(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+{
+    public const int BlessedBonus = 3;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
+
+    protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips =>
+        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11m, ValueProp.Move)];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var phlogistons = PileType.Draw.GetPile(Owner).Cards
+            .Concat(PileType.Hand.GetPile(Owner).Cards)
+            .Where(c => c is Phlogiston)
+            .ToList();
+
+        var per = DynamicVars.Damage.BaseValue + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0);
+        var total = per * phlogistons.Count;
+
+        foreach (var card in phlogistons)
+        {
+            await CardCmd.Exhaust(choiceContext, card);
+        }
+
+        if (total <= 0)
+        {
+            return;
+        }
+
+        await DamageCmd.Attack(total)
+            .FromCard(this)
+            .TargetingAllOpponents(CombatState!)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+}
+

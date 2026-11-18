@@ -1,0 +1,16 @@
+public class PhlogistonCondense() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+{
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+        IsUpgraded ? [] : [CardKeyword.Exhaust];
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var current = Nightsoul.Get(Owner);
+        if (current <= 0)
+        {
+            return;
+        }
+
+        await Nightsoul.Gain(Owner, current, this);
+    }
+}
