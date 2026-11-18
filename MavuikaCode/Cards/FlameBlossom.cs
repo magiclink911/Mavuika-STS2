@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -19,7 +20,9 @@ public class FlameBlossom() : MavuikaCard(2, CardType.Attack, CardRarity.Common,
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(13m, ValueProp.Move),
-        new CardsVar(2)
+        new CardsVar(2),
+        ModCardVars.Computed("BlessedCards", static ctx => ctx.GetCardBaseValueOrDefault("Cards") + 1m, baseValue: 3m),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);

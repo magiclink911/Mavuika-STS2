@@ -10,7 +10,7 @@ using Mavuika.MavuikaCode.Powers;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>火种收集：零费攒夜魂并抽一张牌。</summary>
+/// <summary>火种收集：零费攒夜魂，下回合抽一张牌。</summary>
 public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -24,7 +24,8 @@ public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DrawCardsNextTurnPower>(
+            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
     }
 }
 

@@ -21,7 +21,11 @@ public class NightbreakFlame() : MavuikaCard(0, CardType.Skill, CardRarity.Rare,
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Count", 3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("Count", 3m),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(2m);
 
@@ -155,7 +159,7 @@ public class DragonheartPower : Powers.MavuikaPower
         }
 
         var combat = Owner.CombatState;
-        if (combat is null || Owner.Player is not { } player)
+        if (combat is null || Owner.Player is not { } player || cardPlay.Card.Owner != player)
         {
             return;
         }

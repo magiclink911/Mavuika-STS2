@@ -17,6 +17,6 @@ public class Drift() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetT
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        FlamestriderHandler.NextCardDiscount = 1;
+        FlamestriderHandler.GrantNextCardDiscount(Owner);
     }
 }

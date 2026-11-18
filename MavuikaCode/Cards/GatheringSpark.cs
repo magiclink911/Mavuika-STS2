@@ -17,7 +17,11 @@ public class GatheringSpark() : MavuikaCard(1, CardType.Skill, CardRarity.Common
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new BlockVar(7m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 

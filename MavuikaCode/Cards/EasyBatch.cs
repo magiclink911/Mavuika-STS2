@@ -1,13 +1,12 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -68,26 +67,17 @@ public class NightsoulForging() : MavuikaCard(0, CardType.Skill, CardRarity.Unco
     }
 }
 
-/// <summary>燎原：全体伤害，夜魂加持时这张牌不消耗费用。</summary>
+/// <summary>燎原：全体伤害，夜魂加持时这张牌不消耗费用（费用钩子统一在 FlamestriderHandler 处理）。</summary>
 public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        modifiedCost = originalCost;
-
-        if (card != this || Owner is null || !Nightsoul.IsBlessed(Owner))
-        {
-            return false;
-        }
-
-        modifiedCost = 0m;
-        return true;
-    }
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(20m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(20m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);
 
@@ -103,7 +93,7 @@ public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, Ta
     }
 }
 
-/// <summary>死境：血少于一半就回血，夜魂加持再多回一点。</summary>
+/// <summary>死境：生命值在 1/3 以下才可以回血，夜魂加持再多回一点。</summary>
 public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -111,16 +101,22 @@ public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncom
 
     public const int BlessedBonus = 4;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new HealVar(10m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new HealVar(10m),
+        ModCardVars.Computed("BlessedHeal", static ctx => ctx.GetCardBaseValueOrDefault("Heal") + BlessedBonus, baseValue: 14m),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Heal.UpgradeValueBy(4m);
 
-    protected override bool ShouldGlowGoldInternal =>
-        Owner.Creature.CurrentHp * 2 < Owner.Creature.MaxHp;
+    private bool IsLowHp => Owner.Creature.CurrentHp * 3 <= Owner.Creature.MaxHp;
+
+    protected override bool ShouldGlowGoldInternal => IsLowHp;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (Owner.Creature.CurrentHp * 2 >= Owner.Creature.MaxHp)
+        if (!IsLowHp)
         {
             return;
         }

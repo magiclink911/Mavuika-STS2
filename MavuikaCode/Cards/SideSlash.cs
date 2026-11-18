@@ -19,22 +19,33 @@ public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(12m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(12m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
+
+    public override decimal ModifyDamageAdditive(
+        Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (cardSource != this || !props.IsPoweredAttack() || Owner is null || !Nightsoul.IsBlessed(Owner))
+        {
+            return 0m;
+        }
+
+        return BlessedBonus;
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var amount = DynamicVars.Damage.BaseValue + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
-
-        await DamageCmd.Attack(amount)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
     }
 }
-
-

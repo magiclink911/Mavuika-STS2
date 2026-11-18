@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -19,9 +20,21 @@ public class GodNameRelease() : MavuikaCard(1, CardType.Attack, CardRarity.Commo
 
     public const int BlessedBonus = 3;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(11m, ValueProp.Move),
+        ModCardVars.ComputedDamage(
+            "BlessedDamage",
+            static ctx => ctx.GetCardBaseValueOrDefault("Damage") + BlessedBonus,
+            baseValue: 14m),
+        CombatTracker.BlessedFlagVar()
+    ];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars["BlessedDamage"].UpgradeValueBy(4m);
+    }
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 

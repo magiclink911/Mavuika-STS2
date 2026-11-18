@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -103,7 +104,7 @@ public class MoltenFlamePower : Powers.MavuikaPower
     }
 }
 
-/// <summary>火墙：获得格挡，下回合开始抽牌。</summary>
+/// <summary>火墙：获得格挡，下回合开始抽牌（使用官方 DrawCardsNextTurnPower 与 ModifyBlockAdditive）。</summary>
 public class FireWall() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -114,42 +115,30 @@ public class FireWall() : MavuikaCard(1, CardType.Skill, CardRarity.Common, Targ
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(7m, ValueProp.Move),
-        new CardsVar(2)
+        new CardsVar(2),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override decimal ModifyBlockAdditive(
+        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
     {
-        var block = DynamicVars.Block.BaseValue
-                    + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
-
-        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, cardPlay);
-
-        await PowerCmd.Apply<FireWallDrawPower>(
-            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
-    }
-}
-
-/// <summary>火墙的延时抽牌：下个己方回合开始抽牌然后消失。</summary>
-public class FireWallDrawPower : Powers.MavuikaPower
-{
-    public override PowerType Type => PowerType.Buff;
-
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterSideTurnStart(
-        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
+        if (cardSource != this || Owner is null || target != Owner.Creature || !Nightsoul.IsBlessed(Owner))
         {
-            return;
+            return 0m;
         }
 
-        Flash();
-        await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), Amount, player);
-        await PowerCmd.Remove(this);
+        return BlessedBonus;
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+
+        await PowerCmd.Apply<DrawCardsNextTurnPower>(
+            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
     }
 }

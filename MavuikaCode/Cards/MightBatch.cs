@@ -46,7 +46,13 @@ public class TwinFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
+    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(6m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 
@@ -56,14 +62,12 @@ public class TwinFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
 
         var hits = Nightsoul.IsBlessed(Owner) ? 3 : 2;
 
-        for (var i = 0; i < hits; i++)
-        {
-            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-                .FromCard(this, cardPlay)
-                .Targeting(cardPlay.Target)
-                .WithHitFx("vfx/vfx_attack_slash")
-                .Execute(choiceContext);
-        }
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(hits)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
     }
 }
 

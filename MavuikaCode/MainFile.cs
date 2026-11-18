@@ -1,12 +1,11 @@
 using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
 using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Interop;
-
-using MegaCrit.Sts2.Core.Entities.Cards;
 
 namespace Mavuika.MavuikaCode;
 
@@ -18,11 +17,8 @@ public partial class MainFile : Node
 
     public static MegaCrit.Sts2.Core.Logging.Logger Logger { get; } = new(ModId, MegaCrit.Sts2.Core.Logging.LogType.Generic);
 
-    /// <summary>夜魂值上限。</summary>
+    /// <summary>夜魂值基础上限（夜主的授记会再 +40）。</summary>
     public const int NightsoulMax = 80;
-
-    /// <summary>单次迸发最多消耗的夜魂值。</summary>
-    public const int MaxBurstPerTrigger = 40;
 
     /// <summary>夜魂值：战斗内独立资源，回合结束由「神之心·火」扣 5。</summary>
     public static SecondaryResourceDefinition Nightsoul { get; private set; } = null!;
@@ -49,7 +45,10 @@ public partial class MainFile : Node
             ClampToMaxAmount = true,
         });
 
-        // 夜魂显示：自己挂一个「火苗 + 火焰色数字」，放在能量球外围（和储君的星辉同一个位置）。
+        // 使用 RitsuLib 官方全局钩子统计本场战斗累计获得的夜魂值（不挂 Power，不污染状态栏）。
+        SecondaryResourceHook.RegisterGlobalListener(CombatTracker.NightsoulListener);
+
+        // 夜魂显示：火苗 + 火焰色「当前/上限」数字，贴在人物右侧。
         try
         {
             BaseLib.Patches.UI.ExtraCombatUi.RegisterCombatUiElement(
@@ -78,69 +77,21 @@ public partial class MainFile : Node
         Harmony harmony = new(ModId);
         harmony.PatchAll(assembly);
 
-        // 手牌里把「夜魂加持」换成当前数值；顺便给死生之炉期间的攻击牌补一行代价提示。
+        // 仅保留跨卡牌全局提示（死生之炉给任意攻击牌补代价提示）和少量静态升级文案微调。
+        // 所有伤害/格挡/夜魂加持数值预览已全部改走 STS2 官方 DynamicVar + ModifyDamage/Block 钩子与 SmartFormat。
         BaseLib.Patches.Localization.DescriptionOverrides.CustomizeDescriptionPost +=
             (MegaCrit.Sts2.Core.Models.CardModel card, MegaCrit.Sts2.Core.Entities.Creatures.Creature? target, ref string description) =>
             {
                 try
                 {
-                    if (card is Cards.MavuikaCard mavuika && mavuika.Owner is not null)
-                    {
-                        var pile = card.Pile?.Type;
-                        var blessed = Mavuika.MavuikaCode.Nightsoul.IsBlessed(mavuika.Owner);
-
-                        if (pile == MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand)
-                        {
-                            description = BlessedText.Apply(card, description, blessed);
-                        }
-
-                        if (DescLog.Add(card.Id.Entry + ":" + pile))
-                        {
-                            Logger.Info($"[Mavuika] desc {card.Id.Entry} pile={pile} blessed={blessed}");
-                        }
-                    }
-
                     if (card is Cards.UnitedFront && card.IsUpgraded)
                     {
                         description = description.Replace("所有能力", "所有升级后的能力");
                     }
 
-                    if (card is Cards.BurningHeart
-                        && card.Pile?.Type != MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand)
+                    if (card is Cards.BurningHeart && card.Pile?.Type != PileType.Hand)
                     {
                         description += "\n[gold]（可以被力量影响）[/gold]";
-                    }
-
-                    if (card.Pile?.Type == MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand
-                        && LiveDamage.For(card) is { } live)
-                    {
-                        if (card is Cards.FateWeaverStrike)
-                        {
-                            description = System.Text.RegularExpressions.Regex.Replace(
-                                description,
-                                @"改为造成.*$",
-                                $"改为造成 {live} 点伤害。",
-                                System.Text.RegularExpressions.RegexOptions.Singleline);
-                        }
-                        else
-                        {
-                            description += $"\n[gold]当前造成[/gold] {live} 点伤害。";
-                        }
-                    }
-
-                    if (card is Cards.WhoDaresStop who
-                        && card.Pile?.Type == MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand
-                        && who.Owner is { } whoOwner)
-                    {
-                        var count = MegaCrit.Sts2.Core.Entities.Cards.PileType.Draw.GetPile(whoOwner).Cards
-                                        .Count(c => c is Cards.Phlogiston)
-                                    + MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand.GetPile(whoOwner).Cards
-                                        .Count(c => c is Cards.Phlogiston);
-                        var per = who.DynamicVars.Damage.BaseValue
-                                  + (Mavuika.MavuikaCode.Nightsoul.IsBlessed(whoOwner)
-                                      ? Cards.WhoDaresStop.BlessedBonus
-                                      : 0m);
-                        description += $"\n[gold]当前造成[/gold] {per * count} 点伤害（{count} 张燃素）。";
                     }
 
                     if (card is Cards.EngineRoar && card.IsUpgraded)
@@ -148,7 +99,7 @@ public partial class MainFile : Node
                         description = description.Replace("「[gold]燃素[/gold]」", "升级后的「[gold]燃素[/gold]」");
                     }
 
-                    if (card.Type != MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                    if (card.Type != CardType.Attack)
                     {
                         return;
                     }
@@ -170,7 +121,7 @@ public partial class MainFile : Node
                         return;
                     }
 
-                    description += $"\n[gold]死生之炉[/gold]：打出时失去 {cost} 点生命。";
+                    description += $"\n[gold]死生之炉[/gold]：打出时失去{cost}点生命。";
                 }
                 catch (Exception e)
                 {
@@ -178,6 +129,4 @@ public partial class MainFile : Node
                 }
             };
     }
-
-    private static readonly HashSet<string> DescLog = new();
 }

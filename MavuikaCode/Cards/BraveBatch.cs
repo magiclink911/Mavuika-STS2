@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -21,27 +22,47 @@ public class StubbornStruggle() : MavuikaCard(1, CardType.Attack, CardRarity.Rar
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
+    private static bool HasStatusInHand(Player? player) =>
+        player is not null && PileType.Hand.GetPile(player).Cards.Any(c => c.Type == CardType.Status);
+
     protected override bool ShouldGlowGoldInternal =>
-        PileType.Hand.GetPile(Owner).Cards.Any(c => c.Type == CardType.Status);
+        HasStatusInHand(Owner) || Nightsoul.IsBlessed(Owner);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(9m, ValueProp.Move),
-        new DynamicVar("Smash", 36m)
+        new DynamicVar("Smash", 36m),
+        ModCardVars.ComputedDamage(
+            "LiveDamage",
+            static ctx =>
+            {
+                var baseDmg = ctx.GetCardBaseValueOrDefault("Damage");
+                if (!ctx.IsCardInCombat || ctx.Player is null)
+                {
+                    return baseDmg;
+                }
+
+                var raw = HasStatusInHand(ctx.Player) ? ctx.GetCardBaseValueOrDefault("Smash") : baseDmg;
+                return raw + (Nightsoul.IsBlessed(ctx.Player) ? BlessedPain : 0m);
+            },
+            baseValue: 9m),
+        ModCardVars.Computed("HasStatus", static ctx =>
+            ctx.IsCardInCombat && HasStatusInHand(ctx.Player) ? 1m : 0m),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(3m);
         DynamicVars["Smash"].UpgradeValueBy(4m);
+        DynamicVars["LiveDamage"].UpgradeValueBy(3m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var hasStatus = PileType.Hand.GetPile(Owner).Cards.Any(c => c.Type == CardType.Status);
-        var amount = (hasStatus ? DynamicVars["Smash"].BaseValue : DynamicVars.Damage.BaseValue)
+        var amount = (HasStatusInHand(Owner) ? DynamicVars["Smash"].BaseValue : DynamicVars.Damage.BaseValue)
                      + (Nightsoul.IsBlessed(Owner) ? BlessedPain : 0m);
 
         await DamageCmd.Attack(amount)
@@ -103,6 +124,16 @@ public class HeroicFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, Ta
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
 
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        ModCardVars.ComputedDamage(
+            "LiveDamage",
+            static ctx => ctx.IsCardInCombat && ctx.Player is not null
+                ? Math.Floor(Nightsoul.Get(ctx.Player) / 2m)
+                : 0m,
+            baseValue: 0m)
+    ];
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var amount = Math.Floor(Nightsoul.Get(Owner) / 2m);
@@ -129,7 +160,9 @@ public class ScorchingSoul() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, 
     [
         new DamageVar(20m, ValueProp.Move),
         new HpLossVar(6m),
-        new CardsVar(2)
+        new CardsVar(2),
+        ModCardVars.Computed("BlessedCards", static ctx => ctx.GetCardBaseValueOrDefault("Cards") + BlessedDraw, baseValue: 3m),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade()

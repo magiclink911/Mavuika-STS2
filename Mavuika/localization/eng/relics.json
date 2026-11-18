@@ -1,5 +1,8 @@
 {
   "MAVUIKA-HEART_OF_FIRE.title": "神之心·火",
-  "MAVUIKA-HEART_OF_FIRE.description": "战斗开始时，获得 10 点[gold]夜魂[/gold]；回合结束时，失去 5 点[gold]夜魂[/gold]。",
-  "MAVUIKA-HEART_OF_FIRE.flavor": "燃素不在魂里，火在心里。"
+  "MAVUIKA-HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]；回合结束时，失去[blue]5[/blue]点[gold]夜魂[/gold]。",
+  "MAVUIKA-HEART_OF_FIRE.flavor": "燃素不在魂里，火在心里。",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "焚耀千阳",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "在每场战斗开始时，将[blue]{Cards}[/blue]张「[gold]燃素[/gold]」洗入你的[gold]抽牌堆[/gold]。\n你每回合可使用「[gold]燃素[/gold]」的上限改为[blue]{Limit}[/blue]张。",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "烈阳不熄，战意长明。"
 }

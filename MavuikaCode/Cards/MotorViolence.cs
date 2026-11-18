@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 
 namespace Mavuika.MavuikaCode.Cards;
@@ -18,6 +19,8 @@ public class MotorViolence() : MavuikaCard(3, CardType.Skill, CardRarity.Rare, T
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded), HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [CombatTracker.BlessedFlagVar()];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
@@ -44,7 +47,7 @@ public class MotorViolencePower : Powers.MavuikaPower
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (cardPlay.Card is not Phlogiston || Owner.Player is not { } player)
+        if (cardPlay.Card is not Phlogiston || Owner.Player is not { } player || cardPlay.Card.Owner != player)
         {
             return;
         }

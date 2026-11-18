@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -44,7 +45,7 @@ public class SacredFlameLegacy() : MavuikaCard(1, CardType.Skill, CardRarity.Unc
     }
 }
 
-/// <summary>毫无破绽：格挡，本回合打过攻击牌就更多。</summary>
+/// <summary>毫无破绽：格挡，本回合打过攻击牌或处于夜魂加持时获得额外格挡（走官方 ModifyBlockAdditive 与 CombatHistory）。</summary>
 public class FlawlessGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public const int BlessedBonus = 3;
@@ -52,7 +53,10 @@ public class FlawlessGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommo
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(8m, ValueProp.Move),
-        new DynamicVar("Extra", 4m)
+        new DynamicVar("Extra", 4m),
+        CombatTracker.BlessedFlagVar(),
+        ModCardVars.Computed("Attacked", static ctx =>
+            ctx.IsCardInCombat && CombatTracker.HasPlayedAttackThisTurn(ctx.Player, ctx.CombatState) ? 1m : 0m)
     ];
 
     protected override void OnUpgrade()
@@ -64,16 +68,34 @@ public class FlawlessGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommo
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+    protected override bool ShouldGlowGoldInternal =>
+        Nightsoul.IsBlessed(Owner) || CombatTracker.HasPlayedAttackThisTurn(Owner, CombatState);
+
+    public override decimal ModifyBlockAdditive(
+        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (cardSource != this || Owner is null || target != Owner.Creature)
+        {
+            return 0m;
+        }
+
+        var bonus = 0m;
+        if (CombatTracker.HasPlayedAttackThisTurn(Owner, CombatState))
+        {
+            bonus += DynamicVars["Extra"].BaseValue;
+        }
+
+        if (Nightsoul.IsBlessed(Owner))
+        {
+            bonus += BlessedBonus;
+        }
+
+        return bonus;
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var attacks = Owner.Creature.GetPower<AttackTrackerPower>()?.Count ?? 0;
-        var block = DynamicVars.Block.BaseValue
-                    + (attacks > 0 ? DynamicVars["Extra"].BaseValue : 0m)
-                    + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
-
-        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, cardPlay);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
     }
 }
 
@@ -96,7 +118,11 @@ public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, 
 {
     public const int BlessedBonus = 3;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(11m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new BlockVar(11m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
 
@@ -105,10 +131,20 @@ public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, 
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
+    public override decimal ModifyBlockAdditive(
+        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (cardSource != this || Owner is null || target != Owner.Creature || !Nightsoul.IsBlessed(Owner))
+        {
+            return 0m;
+        }
+
+        return BlessedBonus;
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var block = DynamicVars.Block.BaseValue + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
-        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, cardPlay);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
     }
 }
 
@@ -129,7 +165,7 @@ public class FlameDance() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, 
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Move, cardPlay);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await Nightsoul.Gain(Owner, DynamicVars["Nightsoul"].IntValue, this);
     }
 }
@@ -137,7 +173,12 @@ public class FlameDance() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, 
 /// <summary>灰烬的代价：洗回弃牌堆，回血抽牌。</summary>
 public class AshenPrice() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new HealVar(5m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new HealVar(5m),
+        ModCardVars.Computed("BlessedHeal", static ctx => ctx.GetCardBaseValueOrDefault("Heal") + 1m, baseValue: 6m),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 
@@ -208,17 +249,30 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(7m, ValueProp.Move),
+        CombatTracker.BlessedFlagVar()
+    ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
+
+    public override decimal ModifyDamageAdditive(
+        Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (cardSource != this || !props.IsPoweredAttack() || Owner is null || !Nightsoul.IsBlessed(Owner))
+        {
+            return 0m;
+        }
+
+        return BlessedBonus;
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var amount = DynamicVars.Damage.BaseValue + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
-
-        await DamageCmd.Attack(amount)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
@@ -227,8 +281,6 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
         await CardPileCmd.Add(this, PileType.Hand);
     }
 }
-
-
 
 /// <summary>燧石突刺：两段伤害，打在有格挡的目标身上更疼（对护甲双倍）。</summary>
 public class FlintStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
@@ -289,7 +341,7 @@ public class ObsidianTomePower : Powers.MavuikaPower
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (cardPlay.Card.Type != CardType.Skill || Owner.Player is not { } player)
+        if (cardPlay.Card.Type != CardType.Skill || Owner.Player is not { } player || cardPlay.Card.Owner != player)
         {
             return;
         }
@@ -310,24 +362,5 @@ public class ObsidianTomePower : Powers.MavuikaPower
         var card = combat.CreateCard(model, player);
         var added = await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Draw, player);
         CardCmd.PreviewCardPileAdd(added, 0.9f);
-    }
-}
-
-/// <summary>本回合打出过几张攻击牌。</summary>
-public class AttackTrackerPower : Powers.MavuikaPower
-{
-    public int Count { get; set; }
-
-    public override PowerType Type => PowerType.Buff;
-
-    public override PowerStackType StackType => PowerStackType.Single;
-
-    public override async Task AfterSideTurnEnd(
-        PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == CombatSide.Player && participants.Contains(Owner))
-        {
-            await PowerCmd.Remove(this);
-        }
     }
 }

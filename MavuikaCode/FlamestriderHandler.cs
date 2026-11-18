@@ -1,106 +1,110 @@
+using System.Runtime.CompilerServices;
 using BaseLib.Abstracts;
-using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 
 namespace Mavuika.MavuikaCode;
 
 /// <summary>
-/// 驰轮车关键词的结算：每打出一张驰轮车牌，就让手牌里费用最高的那张驰轮车牌本回合 -1 费。
-/// 并列最高时随机挑一张；已经 0 费的不参与。
+/// 驰轮车关键词与费用钩子的统一结算：
+/// - 每打出一张驰轮车牌，就让手牌里费用最高的那张驰轮车牌本回合 -1 费（并列随机，0 费不选）。
+/// - 「漂移」提供的下一张驰轮车牌 -1 费，按玩家独立记账、回合开始清零。
+/// - 「燎原」被夜魂加持时费用变为 0。
+/// 本回合打过几张驰轮车牌直接查官方 CombatHistory，不再挂载任何追踪 Power。
 /// </summary>
 public class FlamestriderHandler() : CustomSingletonModel(HookType.Combat)
 {
-    /// <summary>「漂移」给的下一张驰轮车牌减费次数。</summary>
-    public static int NextCardDiscount;
-
-    /// <summary>回合开始时清掉上一回合留下的漂移减费。</summary>
-    public override Task AfterSideTurnStart(
-        MegaCrit.Sts2.Core.Combat.CombatSide side,
-        IReadOnlyList<MegaCrit.Sts2.Core.Entities.Creatures.Creature> participants,
-        MegaCrit.Sts2.Core.Combat.ICombatState combatState)
+    private sealed class DiscountState
     {
-        if (side == MegaCrit.Sts2.Core.Combat.CombatSide.Player)
+        public int Remaining;
+    }
+
+    private static readonly ConditionalWeakTable<Player, DiscountState> NextDiscounts = new();
+
+    /// <summary>给指定玩家叠加「本回合下一张驰轮车牌费用 -1」。</summary>
+    public static void GrantNextCardDiscount(Player player, int stacks = 1)
+    {
+        if (stacks <= 0)
         {
-            NextCardDiscount = 0;
+            return;
+        }
+
+        NextDiscounts.GetOrCreateValue(player).Remaining += stacks;
+    }
+
+    public override Task AfterSideTurnStart(
+        CombatSide side,
+        IReadOnlyList<Creature> participants,
+        ICombatState combatState)
+    {
+        if (side == CombatSide.Player)
+        {
+            foreach (var creature in participants)
+            {
+                if (creature.Player is { } player && NextDiscounts.TryGetValue(player, out var state))
+                {
+                    state.Remaining = 0;
+                }
+            }
         }
 
         return Task.CompletedTask;
     }
 
-    /// <summary>漂移：本回合下一张驰轮车牌费用 -1。</summary>
     public override bool TryModifyEnergyCostInCombatLate(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;
 
         // 燎原：被夜魂加持时费用变 0。
-        if (card is Cards.PrairieFire prairie && prairie.Owner is { } prairieOwner
-            && Nightsoul.IsBlessed(prairieOwner) && originalCost != 0m)
+        if (card is Cards.PrairieFire prairie
+            && prairie.Owner is { } prairieOwner
+            && Nightsoul.IsBlessed(prairieOwner)
+            && originalCost != 0m)
         {
             modifiedCost = 0m;
             return true;
         }
 
-        if (NextCardDiscount <= 0 || originalCost <= 0m || !HasFlamestrider(card))
+        // 漂移：本回合下一张驰轮车牌费用 -1。
+        if (card.Owner is { } owner
+            && originalCost > 0m
+            && HasFlamestrider(card)
+            && NextDiscounts.TryGetValue(owner, out var state)
+            && state.Remaining > 0)
         {
-            return false;
+            modifiedCost = originalCost - 1m;
+            return true;
         }
 
-        modifiedCost = originalCost - 1m;
-        return true;
+        return false;
     }
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+
+    public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var played = cardPlay.Card;
         if (!HasFlamestrider(played))
         {
-            return;
+            return Task.CompletedTask;
         }
 
         var player = played.Owner;
         if (player is null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        if (NextCardDiscount > 0)
+        if (NextDiscounts.TryGetValue(player, out var state) && state.Remaining > 0)
         {
-            NextCardDiscount--;
+            state.Remaining--;
         }
 
-        var candidates = PileType.Hand.GetPile(player).Cards
-            .Where(c => HasFlamestrider(c))
-            .Select(c => new { Card = c, Cost = c.EnergyCost.GetWithModifiers(CostModifiers.All) })
-            .Where(x => x.Cost > 0)
-            .ToList();
-
-        if (candidates.Count == 0)
-        {
-            return;
-        }
-
-        var best = candidates.Max(x => x.Cost);
-        var top = candidates.Where(x => x.Cost == best).ToList();
-        var target = top.Count == 1 ? top[0].Card : top[Random.Shared.Next(top.Count)].Card;
-
-        target.EnergyCost.AddThisTurn(-1, reduceOnly: true);
-
-        // 给「尾焰」「狂飙」这类牌记账：本回合打过几张驰轮车牌。
-        var rider = played.Owner!.Creature.GetPower<Cards.FlamestriderRidingPower>();
-        if (rider is null)
-        {
-            rider = await PowerCmd.Apply<Cards.FlamestriderRidingPower>(
-                choiceContext, played.Owner.Creature, 1m, played.Owner.Creature, null);
-        }
-
-        if (rider is not null)
-        {
-            rider.Count++;
-        }
-
-        await Task.CompletedTask;
+        DiscountBestInHand(player);
+        return Task.CompletedTask;
     }
 
     private static bool HasFlamestrider(CardModel card) =>
@@ -127,13 +131,9 @@ public class FlamestriderHandler() : CustomSingletonModel(HookType.Combat)
         target.EnergyCost.AddThisTurn(-1, reduceOnly: true);
     }
 
-    /// <summary>驰轮车的提示：官方关键词框 + 本回合已打出张数的小框。</summary>
-    public static IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> TipsFor(CardModel card)
+    /// <summary>驰轮车关键词提示。</summary>
+    public static IEnumerable<IHoverTip> TipsFor(CardModel card)
     {
-        yield return MegaCrit.Sts2.Core.HoverTips.HoverTipFactory.FromKeyword(MavuikaKeywords.Flamestrider);
-
-        var played = card.Owner?.Creature?.GetPower<Cards.FlamestriderRidingPower>()?.Count ?? 0;
-        yield return MegaCrit.Sts2.Core.HoverTips.HoverTipFactory.FromPower<Cards.FlamestriderRidingPower>(
-            played > 0 ? played : null);
+        yield return HoverTipFactory.FromKeyword(MavuikaKeywords.Flamestrider);
     }
 }

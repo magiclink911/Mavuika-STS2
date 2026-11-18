@@ -4,20 +4,42 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
 /// <summary>
-/// 澶滈瓊闃插尽锛氳幏寰楁牸鎸★紱杩稿彂鍏ㄩ儴澶滈瓊锛屾瘡鐐归澶栬幏寰?1 鐐规牸鎸°€?/// </summary>
+/// 夜魂防御：获得格挡；迸发全部夜魂，每点额外获得 1 点格挡（不设迸发上限）。
+/// </summary>
 public class NightsoulWard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new BlockVar(5m, ValueProp.Move),
+        ModCardVars.ComputedBlock(
+            "LiveBlock",
+            static ctx =>
+            {
+                var baseBlock = ctx.GetCardBaseValueOrDefault("Block");
+                if (!ctx.IsCardInCombat || ctx.Player is null)
+                {
+                    return baseBlock;
+                }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+                return baseBlock + Nightsoul.Get(ctx.Player);
+            },
+            baseValue: 5m)
+    ];
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(3m);
+        DynamicVars["LiveBlock"].UpgradeValueBy(3m);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

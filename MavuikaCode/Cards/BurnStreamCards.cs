@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using Mavuika.MavuikaCode.Powers;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -23,7 +24,8 @@ public class BurningStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Common
     [
         new DamageVar(15m, ValueProp.Move),
         new DynamicVar("HpLossReal", 3m),
-        new DynamicVar("HpLossBlessed", 2m)
+        new DynamicVar("HpLossBlessed", 2m),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
@@ -51,7 +53,7 @@ public class BurningStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Common
 }
 
 /// <summary>完全燃烧：零费过牌，代价是血。</summary>
-public class CompleteCombustion() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+public class CompleteCombustion() : MavuikaCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -60,7 +62,9 @@ public class CompleteCombustion() : MavuikaCard(0, CardType.Skill, CardRarity.Co
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CardsVar(2),
-        new HpLossVar(3m)
+        new HpLossVar(3m),
+        ModCardVars.Computed("BlessedCards", static ctx => ctx.GetCardBaseValueOrDefault("Cards") + 1m, baseValue: 3m),
+        CombatTracker.BlessedFlagVar()
     ];
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
@@ -107,13 +111,30 @@ public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(24m, ValueProp.Move),
-        new DynamicVar("LowHpDamage", 48m)
+        new DynamicVar("LowHpDamage", 48m),
+        ModCardVars.ComputedDamage(
+            "LiveDamage",
+            static ctx =>
+            {
+                var baseDmg = ctx.GetCardBaseValueOrDefault("Damage");
+                if (!ctx.IsCardInCombat || ctx.Player is null)
+                {
+                    return baseDmg;
+                }
+
+                var creature = ctx.Player.Creature;
+                return creature.CurrentHp * 2 < creature.MaxHp
+                    ? ctx.GetCardBaseValueOrDefault("LowHpDamage")
+                    : baseDmg;
+            },
+            baseValue: 24m)
     ];
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(6m);
         DynamicVars["LowHpDamage"].UpgradeValueBy(12m);
+        DynamicVars["LiveDamage"].UpgradeValueBy(6m);
     }
 
     protected bool IsWounded => Owner.Creature.CurrentHp * 2 < Owner.Creature.MaxHp;

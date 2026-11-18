@@ -61,21 +61,14 @@ public class ShatterDespair() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, 
 
         await PowerCmd.Apply<ShatterDespairPower>(
             choiceContext, Owner.Creature, 1m, Owner.Creature, this);
-
-        // 抽到上限（10 张）。
-        var hand = PileType.Hand.GetPile(Owner).Cards.Count;
-        var missing = Math.Max(0, 10 - hand);
-        if (missing > 0)
-        {
-            await CardPileCmd.Draw(choiceContext, missing, Owner);
-        }
     }
 }
 
-/// <summary>击碎绝望的本体：给一个额外回合，若那时敌人还活着就把玩家处死。</summary>
+/// <summary>击碎绝望的本体：给一个额外回合，额外回合开始时抽牌至手牌上限，结束时若敌人还活着就把玩家处死。</summary>
 public class ShatterDespairPower : Powers.MavuikaPower
 {
     private bool _granted;
+    private bool _needFillHand;
     private bool _doomed;
 
     public override PowerType Type => PowerType.Buff;
@@ -90,9 +83,27 @@ public class ShatterDespairPower : Powers.MavuikaPower
         }
 
         _granted = true;
+        _needFillHand = true;
         _doomed = true;
         Flash();
         return true;
+    }
+
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (!_needFillHand || player != Owner.Player)
+        {
+            return;
+        }
+
+        _needFillHand = false;
+        var hand = PileType.Hand.GetPile(player).Cards.Count;
+        var missing = Math.Max(0, CardPile.MaxCardsInHand - hand);
+        if (missing > 0)
+        {
+            Flash();
+            await CardPileCmd.Draw(choiceContext, missing, player);
+        }
     }
 
     public override async Task AfterSideTurnEnd(

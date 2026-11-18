@@ -49,7 +49,7 @@ public class AncientNameReleasePower : Powers.MavuikaPower
             return;
         }
 
-        if (Owner.Player is not { } player)
+        if (Owner.Player is not { } player || cardPlay.Card.Owner != player)
         {
             return;
         }
@@ -136,11 +136,11 @@ public class ObsidianPulse() : MavuikaCard(1, CardType.Attack, CardRarity.Uncomm
     }
 
     protected override bool ShouldGlowGoldInternal =>
-        Owner.Creature.GetPower<WoundTrackerPower>()?.LostThisTurn == true;
+        CombatTracker.HasLostHpThisTurn(Owner, CombatState);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (Owner.Creature.GetPower<WoundTrackerPower>()?.LostThisTurn != true)
+        if (!CombatTracker.HasLostHpThisTurn(Owner, CombatState))
         {
             return;
         }
@@ -154,36 +154,5 @@ public class ObsidianPulse() : MavuikaCard(1, CardType.Attack, CardRarity.Uncomm
             .Execute(choiceContext);
 
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-    }
-}
-
-/// <summary>记录本回合是否失去过生命，战斗开始时由遗物挂上。</summary>
-public class WoundTrackerPower : Powers.MavuikaPower
-{
-    public bool LostThisTurn { get; private set; }
-
-    public override PowerType Type => PowerType.Buff;
-
-    public override PowerStackType StackType => PowerStackType.Single;
-
-    public override Task AfterCurrentHpChanged(Creature creature, decimal delta)
-    {
-        if (creature == Owner && delta < 0)
-        {
-            LostThisTurn = true;
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task AfterSideTurnStart(
-        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (participants.Contains(Owner))
-        {
-            LostThisTurn = false;
-        }
-
-        return Task.CompletedTask;
     }
 }

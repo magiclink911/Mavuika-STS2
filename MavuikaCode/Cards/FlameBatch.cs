@@ -12,7 +12,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>尾焰：本回合打过驰轮车牌就更疼。</summary>
+/// <summary>尾焰：本回合打过驰轮车牌就更疼（查官方 CombatHistory，走 ModifyDamageAdditive）。</summary>
 public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public const int BonusWhenRiding = 6;
@@ -23,46 +23,32 @@ public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, Ta
         [.. FlamestriderHandler.TipsFor(this)];
 
     protected override bool ShouldGlowGoldInternal =>
-        Owner.Creature.GetPower<FlamestriderRidingPower>() is not null;
+        CombatTracker.HasPlayedFlamestriderThisTurn(Owner, CombatState);
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(16m, ValueProp.Move)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
+    public override decimal ModifyDamageAdditive(
+        Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (cardSource != this || !props.IsPoweredAttack() || Owner is null)
+        {
+            return 0m;
+        }
+
+        return CombatTracker.HasPlayedFlamestriderThisTurn(Owner, CombatState) ? BonusWhenRiding : 0m;
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var riding = Owner.Creature.GetPower<FlamestriderRidingPower>() is not null;
-        var amount = DynamicVars.Damage.BaseValue + (riding ? BonusWhenRiding : 0m);
-
-        await DamageCmd.Attack(amount)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
-    }
-}
-
-
-
-/// <summary>本回合打过驰轮车牌的标记，回合结束自动消失。</summary>
-public class FlamestriderRidingPower : Powers.MavuikaPower
-{
-    /// <summary>本回合已经打出过几张驰轮车牌。</summary>
-    public int Count { get; set; }
-
-    public override PowerType Type => PowerType.Buff;
-
-    public override PowerStackType StackType => PowerStackType.Single;
-
-    public override async Task AfterSideTurnEnd(
-        PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == CombatSide.Player && participants.Contains(Owner))
-        {
-            await PowerCmd.Remove(this);
-        }
     }
 }
 
@@ -115,7 +101,7 @@ public class SpeedUpPower : Powers.MavuikaPower
             return;
         }
 
-        if (Owner.Player is not { } player)
+        if (Owner.Player is not { } player || cardPlay.Card.Owner != player)
         {
             return;
         }

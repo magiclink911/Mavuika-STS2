@@ -13,7 +13,7 @@ public class Liberation() : MavuikaCard(1, CardType.Attack, CardRarity.Basic, Ta
 {
     public const int NightsoulGain = 5;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 

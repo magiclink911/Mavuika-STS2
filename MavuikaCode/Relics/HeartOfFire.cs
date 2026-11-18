@@ -21,11 +21,6 @@ public class HeartOfFire : MavuikaRelic
     public override async Task BeforeCombatStart()
     {
         await SecondaryResourceCmd.Gain(Owner, MainFile.Nightsoul.Id, StartGain, this);
-
-        // 记录「本回合是否失去过生命」，给黑曜鼓动这类牌用。
-        await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<Cards.WoundTrackerPower>(
-            new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext(),
-            Owner.Creature, 1m, Owner.Creature, null);
     }
 
     public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
