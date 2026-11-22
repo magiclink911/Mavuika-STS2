@@ -52,8 +52,8 @@ public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, Ta
     }
 }
 
-/// <summary>要加速了：每回合前 N 次打出驰轮车牌给能量。</summary>
-public class SpeedUp() : MavuikaCard(2, CardType.Power, CardRarity.Uncommon, TargetType.Self)
+/// <summary>要加速了：1 费，每回合前 N 次打出其它驰轮车牌给能量（打出自身不立即触发）。</summary>
+public class SpeedUp() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this)];
 
@@ -76,7 +76,7 @@ public class SpeedUpPower : Powers.MavuikaPower
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
@@ -91,7 +91,7 @@ public class SpeedUpPower : Powers.MavuikaPower
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (_usedThisTurn >= (int)Amount)
+        if (cardPlay.Card is SpeedUp || _usedThisTurn >= (int)Amount)
         {
             return;
         }

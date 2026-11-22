@@ -17,7 +17,7 @@ public class AncientNameRelease() : MavuikaCard(1, CardType.Skill, CardRarity.Co
         [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("StrengthPerCard", 1m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("StrengthPerCard", 2m)];
 
     protected override void OnUpgrade() => DynamicVars["StrengthPerCard"].UpgradeValueBy(1m);
 
@@ -69,10 +69,18 @@ public class AncientNameReleasePower : Powers.MavuikaPower
     }
 }
 
-/// <summary>争斗之焰：打穿格挡就让敌人晕厥。</summary>
+/// <summary>争斗之焰：本回合既进入又退出过夜魂加持时使目标晕厥，消耗。</summary>
 public class StrifeFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override bool ShouldGlowGoldInternal =>
+        CombatTracker.HasEnteredAndExitedBlessedThisTurn(Owner, CombatState);
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
@@ -80,17 +88,15 @@ public class StrifeFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var command = await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
 
-        var broke = command.Results
-            .SelectMany(results => results)
-            .Any(result => result.WasBlockBroken);
-
-        if (broke && cardPlay.Target.Monster is not null && !cardPlay.Target.IsDead)
+        if (CombatTracker.HasEnteredAndExitedBlessedThisTurn(Owner, CombatState)
+            && cardPlay.Target.Monster is not null
+            && !cardPlay.Target.IsDead)
         {
             await CreatureCmd.Stun(cardPlay.Target);
         }

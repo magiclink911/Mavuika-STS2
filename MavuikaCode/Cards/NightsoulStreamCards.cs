@@ -1,31 +1,49 @@
-using MegaCrit.Sts2.Core.Commands;
+using System.Linq;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using Mavuika.MavuikaCode.Powers;
+using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>火种收集：零费攒夜魂，下回合抽一张牌。</summary>
+/// <summary>火种收集：0 费点火器，若以此法进入夜魂加持则抽牌。</summary>
 public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override bool ShouldGlowGoldInternal => !Nightsoul.IsBlessed(Owner);
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("NightsoulGain", 6m),
+        new DynamicVar("NightsoulGain", 5m),
         new CardsVar(1)
     ];
 
-    protected override void OnUpgrade() => DynamicVars["NightsoulGain"].UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars["NightsoulGain"].UpgradeValueBy(5m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var wasBlessed = Nightsoul.IsBlessed(Owner);
         await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
-        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DrawCardsNextTurnPower>(
-            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
+
+        if (!wasBlessed && Nightsoul.IsBlessed(Owner))
+        {
+            await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        }
     }
 }
 
@@ -48,46 +66,56 @@ public class PhlogistonCondense() : MavuikaCard(0, CardType.Skill, CardRarity.Co
     }
 }
 
-/// <summary>焚天之志：回合开始，夜魂高就给能量，低就给夜魂。</summary>
-public class BlazeAmbition() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+/// <summary>焚天之志：回合开始，若处于夜魂加持则迸发 5 获 1 能量；否则获得 5(10) 点夜魂。</summary>
+public class BlazeAmbition() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Threshold", 10m)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
-    protected override void OnUpgrade() => DynamicVars["Threshold"].UpgradeValueBy(-2m);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("NightsoulGain", 5m)];
+
+    protected override void OnUpgrade() => DynamicVars["NightsoulGain"].UpgradeValueBy(5m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var power = await PowerCmd.Apply<BlazeAmbitionPower>(
-            choiceContext, Owner.Creature, DynamicVars["Threshold"].BaseValue, Owner.Creature, this);
+            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
 
         if (power is not null)
         {
-            power.Fallback = IsUpgraded ? 4 : 3;
+            power.Fallback = DynamicVars["NightsoulGain"].IntValue;
         }
     }
 }
 
-/// <summary>余烬不熄：回合开始，夜魂够高就抽牌。</summary>
-public class UndyingEmbers() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+/// <summary>余烬不熄：每当你退出夜魂加持时对所有敌人造成伤害；回合开始未处于夜魂加持时获得 5 点夜魂。</summary>
+public class UndyingEmbers() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    public const int Threshold = 15;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(8m, ValueProp.Move),
+        new DynamicVar("NightsoulGain", 5m)
+    ];
 
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<UndyingEmbersPower>(
-            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
+            choiceContext, Owner.Creature, DynamicVars.Damage.BaseValue, Owner.Creature, this);
     }
 }
 
 /// <summary>焚天之志的能力本体。</summary>
 public class BlazeAmbitionPower : MavuikaPower
 {
-    /// <summary>夜魂不够时给的夜魂数，由卡牌按是否升级写入。</summary>
-    public int Fallback = 3;
+    public const int BurstCost = 5;
+
+    /// <summary>未处于夜魂加持时补充的夜魂值（5 或 10）。</summary>
+    public int Fallback = 5;
 
     public override PowerType Type => PowerType.Buff;
 
@@ -96,19 +124,23 @@ public class BlazeAmbitionPower : MavuikaPower
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (!participants.Contains(Owner) || Owner.Player is not { } player)
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
         {
             return;
         }
 
-        Flash();
-
-        if (Nightsoul.Get(player) >= (int)Amount)
+        if (Nightsoul.IsBlessed(player))
         {
-            await PlayerCmd.GainEnergy(1, player);
+            if (Burst.CanPay(player, BurstCost))
+            {
+                Flash();
+                await Burst.Pay(player, BurstCost, this);
+                await PlayerCmd.GainEnergy(1, player);
+            }
         }
         else
         {
+            Flash();
             await Nightsoul.Gain(player, Fallback, this);
         }
     }
@@ -117,24 +149,123 @@ public class BlazeAmbitionPower : MavuikaPower
 /// <summary>余烬不熄的能力本体。</summary>
 public class UndyingEmbersPower : MavuikaPower
 {
+    public const int StartNightsoul = 5;
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterSideTurnStart(
-        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    public static async Task OnExitedBlessed(Player player)
     {
-        if (!participants.Contains(Owner) || Owner.Player is not { } player)
+        if (player.Creature.GetPower<UndyingEmbersPower>() is not { } power || power.Amount <= 0)
         {
             return;
         }
 
-        if (Nightsoul.Get(player) < UndyingEmbers.Threshold)
+        var combatState = player.Creature.CombatState;
+        if (combatState is null)
+        {
+            return;
+        }
+
+        power.Flash();
+        await CreatureCmd.Damage(
+            new ThrowingPlayerChoiceContext(),
+            combatState.Enemies,
+            power.Amount,
+            ValueProp.Unpowered | ValueProp.Move,
+            player.Creature);
+    }
+
+    public override async Task AfterSideTurnStart(
+        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
+        {
+            return;
+        }
+
+        if (Nightsoul.IsBlessed(player))
         {
             return;
         }
 
         Flash();
-        await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), Amount, player);
+        await Nightsoul.Gain(player, StartNightsoul, this);
+    }
+}
+
+/// <summary>复燃：进入夜魂加持时自动从抽牌堆或弃牌堆加入手牌且本回合 0 费。</summary>
+public class RekindledFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
+{
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+
+    public static async Task OnEnteredBlessed(Player player)
+    {
+        var targets = PileType.Draw.GetPile(player).Cards
+            .Concat(PileType.Discard.GetPile(player).Cards)
+            .OfType<RekindledFlame>()
+            .ToList();
+
+        foreach (var card in targets)
+        {
+            if (PileType.Hand.GetPile(player).Cards.Count >= CardPile.MaxCardsInHand)
+            {
+                break;
+            }
+
+            await CardPileCmd.Add(card, PileType.Hand);
+            card.EnergyCost.SetThisTurn(0);
+        }
+    }
+}
+
+/// <summary>灵魂迸发：本场战斗每进入过一次夜魂加持，就额外造成一次伤害。</summary>
+public class SoulBurst() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+{
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(8m, ValueProp.Move),
+        ModCardVars.Computed(
+            "ExtraHits",
+            static ctx => ctx.IsCardInCombat && ctx.Player is not null
+                ? CombatTracker.EnteredBlessedInCombat(ctx.Player, ctx.CombatState)
+                : 0m,
+            baseValue: 0m)
+    ];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var extra = CombatTracker.EnteredBlessedInCombat(Owner, CombatState);
+
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(1 + extra)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
     }
 }

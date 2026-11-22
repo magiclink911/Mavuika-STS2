@@ -99,74 +99,119 @@ public class FlawlessGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommo
     }
 }
 
-/// <summary>燃素汲取：攒夜魂并抽牌。</summary>
+/// <summary>燃素汲取：抽牌，迸发 10 点夜魂获得能量；否则获得 10 点夜魂。</summary>
 public class FuelDraw() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Nightsoul", 15m)];
+    public const int BurstCost = 10;
 
-    protected override void OnUpgrade() => DynamicVars["Nightsoul"].UpgradeValueBy(5m);
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        await Nightsoul.Gain(Owner, DynamicVars["Nightsoul"].IntValue, this);
-        await CardPileCmd.Draw(choiceContext, 1m, Owner);
-    }
-}
-
-/// <summary>决斗架势：一大块格挡，加持再厚一点。</summary>
-public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
-{
-    public const int BlessedBonus = 3;
+    protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(11m, ValueProp.Move),
+        new CardsVar(1),
+        new DynamicVar("Nightsoul", 10m)
+    ];
+
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+
+        if (Burst.CanPay(Owner, BurstCost))
+        {
+            await Burst.Pay(Owner, BurstCost, this);
+            await PlayerCmd.GainEnergy(1, Owner);
+        }
+        else
+        {
+            await Nightsoul.Gain(Owner, DynamicVars["Nightsoul"].IntValue, this);
+        }
+    }
+}
+
+/// <summary>决斗架势：未处于夜魂加持时点亮夜魂并抽牌；夜魂加持时直接获得大量格挡。</summary>
+public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+{
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new BlockVar(14m, ValueProp.Move),
+        new CardsVar(2),
+        new DynamicVar("NightsoulGain", 5m),
         CombatTracker.BlessedFlagVar()
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(4m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
+    }
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    public override decimal ModifyBlockAdditive(
-        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
-    {
-        if (cardSource != this || Owner is null || target != Owner.Creature || !Nightsoul.IsBlessed(Owner))
-        {
-            return 0m;
-        }
-
-        return BlessedBonus;
-    }
-
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        if (Nightsoul.IsBlessed(Owner))
+        {
+            await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        }
+        else
+        {
+            await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
+            await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        }
     }
 }
 
-/// <summary>焰舞：手里每打出一张攻击牌就降 1 费，打出时给格挡和夜魂。</summary>
-public class FlameDance() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>焰舞：1 费获得格挡与 5 点夜魂；若以此法进入夜魂加持，立即再迸发 5 点夜魂并对所有敌人造成伤害。</summary>
+public class FlameDance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)
+    ];
+
+    protected override bool ShouldGlowGoldInternal => !Nightsoul.IsBlessed(Owner);
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(10m, ValueProp.Move),
-        new DynamicVar("Nightsoul", 5m)
+        new DynamicVar("Nightsoul", 5m),
+        new DamageVar(12m, ValueProp.Move)
     ];
 
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(3m);
-        DynamicVars["Nightsoul"].UpgradeValueBy(2m);
+        DynamicVars.Damage.UpgradeValueBy(4m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var wasBlessed = Nightsoul.IsBlessed(Owner);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await Nightsoul.Gain(Owner, DynamicVars["Nightsoul"].IntValue, this);
+
+        if (!wasBlessed && Nightsoul.IsBlessed(Owner))
+        {
+            if (Burst.CanPay(Owner, 5))
+            {
+                await Burst.Pay(Owner, 5, this);
+            }
+
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                .FromCard(this, cardPlay)
+                .TargetingAllOpponents(CombatState!)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(choiceContext);
+        }
     }
 }
 
@@ -202,40 +247,52 @@ public class AshenPrice() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, 
     }
 }
 
-/// <summary>纳塔之誓：迸发大额夜魂换能量与力量。</summary>
-public class NatlanOath() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>纳塔之誓：回合开始时迸发 5 点夜魂，获得力量。</summary>
+public class NatlanOath() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("BurstCost", 30m),
-        new DynamicVar("Chunk", 10m)
+        new DynamicVar("StrengthGain", 1m)
     ];
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars["BurstCost"].UpgradeValueBy(-6m);
-        DynamicVars["Chunk"].UpgradeValueBy(-2m);
-    }
+    protected override void OnUpgrade() => DynamicVars["StrengthGain"].UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var per = DynamicVars["Chunk"].IntValue;
-        var total = DynamicVars["BurstCost"].IntValue;
+        await PowerCmd.Apply<NatlanOathPower>(
+            choiceContext, Owner.Creature, DynamicVars["StrengthGain"].BaseValue, Owner.Creature, this);
+    }
+}
 
-        if (!Burst.CanPay(Owner, total))
+/// <summary>纳塔之誓的能力本体：回合开始时迸发 5 点夜魂，获得力量。</summary>
+public class NatlanOathPower : Powers.MavuikaPower
+{
+    public const int BurstCost = 5;
+
+    public override PowerType Type => PowerType.Buff;
+
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override async Task AfterSideTurnStart(
+        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
         {
             return;
         }
 
-        await Burst.Pay(Owner, total, this);
-
-        var chunks = total / per;
-        for (var i = 0; i < chunks; i++)
+        if (!Burst.CanPay(player, BurstCost))
         {
-            await PlayerCmd.GainEnergy(1, Owner);
-            await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(
-                choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+            return;
         }
+
+        Flash();
+        await Burst.Pay(player, BurstCost, this);
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(
+            new ThrowingPlayerChoiceContext(), Owner, Amount, Owner, null);
     }
 }
 
@@ -282,9 +339,15 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
     }
 }
 
-/// <summary>燧石突刺：两段伤害，打在有格挡的目标身上更疼（对护甲双倍）。</summary>
+/// <summary>燧石突刺：两段伤害（吃力量与易伤），对格挡造成双倍伤害；若本回合退出过夜魂加持额外打一次。</summary>
 public class FlintStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
+    protected override bool ShouldGlowGoldInternal =>
+        CombatTracker.HasExitedBlessedThisTurn(Owner, CombatState);
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
@@ -293,9 +356,10 @@ public class FlintStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
+        var hits = CombatTracker.HasExitedBlessedThisTurn(Owner, CombatState) ? 3 : 2;
         var amount = DynamicVars.Damage.BaseValue;
 
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < hits; i++)
         {
             var target = cardPlay.Target;
             if (target.IsDead)
@@ -303,28 +367,40 @@ public class FlintStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
                 break;
             }
 
-            // 对护甲的部分双倍：1 点格挡只吃 0.5 点伤害，溢出的部分照常打生命。
-            var blockLoss = Math.Min(target.Block, amount * 2m);
-            if (blockLoss > 0)
-            {
-                await CreatureCmd.LoseBlock(choiceContext, target, blockLoss, Owner.Creature);
-            }
+            var command = await DamageCmd.Attack(amount)
+                .FromCard(this, cardPlay)
+                .Targeting(target)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(choiceContext);
 
-            var toHp = amount - blockLoss / 2m;
-            if (toHp > 0)
+            var blocked = command.Results.SelectMany(r => r).Sum(r => r.BlockedDamage);
+            if (blocked > 0 && !target.IsDead)
             {
-                await CreatureCmd.Damage(
-                    choiceContext, target, toHp,
-                    ValueProp.Unpowered | ValueProp.Move, Owner.Creature);
+                var extraBlock = Math.Min(target.Block, blocked);
+                if (extraBlock > 0)
+                {
+                    await CreatureCmd.LoseBlock(choiceContext, target, extraBlock, Owner.Creature);
+                }
+
+                var overflowHp = Math.Floor((blocked - extraBlock) / 2m);
+                if (overflowHp > 0 && !target.IsDead)
+                {
+                    await CreatureCmd.Damage(
+                        choiceContext, target, overflowHp,
+                        ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+                }
             }
         }
     }
 }
 
-/// <summary>黑曜秘典：每打出技能牌就往牌库塞一张随机攻击牌。</summary>
+/// <summary>黑曜秘典：每当你退出夜魂加持时，将 1 张「燃素」加入手牌（每回合限 2 次；升级固有）。</summary>
 public class ObsidianTome() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed), HoverTipFactory.FromCard<Phlogiston>(false)];
+
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -332,35 +408,43 @@ public class ObsidianTome() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon
     }
 }
 
-/// <summary>黑曜秘典的本体。</summary>
+/// <summary>黑曜秘典的本体：每回合前 2 次退出夜魂加持时把燃素加入手牌。</summary>
 public class ObsidianTomePower : Powers.MavuikaPower
 {
+    public const int MaxPerTurn = 2;
+
+    private int _usedThisTurn;
+
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override Task AfterSideTurnStart(
+        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (cardPlay.Card.Type != CardType.Skill || Owner.Player is not { } player || cardPlay.Card.Owner != player)
+        if (side == CombatSide.Player && participants.Contains(Owner))
+        {
+            _usedThisTurn = 0;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public static async Task OnExitedBlessed(Player player)
+    {
+        if (player.Creature.GetPower<ObsidianTomePower>() is not { } power || power.Amount <= 0)
         {
             return;
         }
 
-        var combat = player.Creature.CombatState;
-        var pool = player.Character.CardPool
-            .GetUnlockedCards(player.UnlockState, player.RunState.CardMultiplayerConstraint)
-            .Where(c => c.Type == CardType.Attack)
-            .ToList();
-
-        if (combat is null || pool.Count == 0)
+        if (power._usedThisTurn >= MaxPerTurn)
         {
             return;
         }
 
-        Flash();
-        var model = pool[Random.Shared.Next(pool.Count)];
-        var card = combat.CreateCard(model, player);
-        var added = await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Draw, player);
-        CardCmd.PreviewCardPileAdd(added, 0.9f);
+        power._usedThisTurn++;
+        power.Flash();
+        await PhlogistonFactory.PushToHand(
+            new ThrowingPlayerChoiceContext(), player, (int)power.Amount, upgraded: false);
     }
 }

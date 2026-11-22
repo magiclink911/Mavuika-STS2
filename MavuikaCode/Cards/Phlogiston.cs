@@ -31,7 +31,7 @@ public class Phlogiston() : MavuikaCard(0, CardType.Skill, CardRarity.Token, Tar
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("NightsoulGain", 3m),
+        new DynamicVar("NightsoulGain", 5m),
         new CardsVar(1),
         new HealVar(1m),
         ModCardVars.Computed("UsedThisTurn", static ctx =>
@@ -46,7 +46,6 @@ public class Phlogiston() : MavuikaCard(0, CardType.Skill, CardRarity.Token, Tar
 
     protected override void OnUpgrade()
     {
-        DynamicVars["NightsoulGain"].UpgradeValueBy(1m);
         DynamicVars.Heal.UpgradeValueBy(1m);
     }
 

@@ -60,24 +60,34 @@ public class FlamestriderHandler() : CustomSingletonModel(HookType.Combat)
     {
         modifiedCost = originalCost;
 
-        // 燎原：被夜魂加持时费用变 0。
+        // 燎原：本回合退出过夜魂加持时费用变 0。
         if (card is Cards.PrairieFire prairie
             && prairie.Owner is { } prairieOwner
-            && Nightsoul.IsBlessed(prairieOwner)
+            && CombatTracker.HasExitedBlessedThisTurn(prairieOwner, prairie.CombatState)
             && originalCost != 0m)
         {
             modifiedCost = 0m;
             return true;
         }
 
-        // 漂移：本回合下一张驰轮车牌费用 -1。
+        // 炎花：本回合进入或退出过夜魂加持时费用变 0。
+        if (card is Cards.FlameBlossom blossom
+            && blossom.Owner is { } blossomOwner
+            && CombatTracker.HasTransitionedBlessedThisTurn(blossomOwner, blossom.CombatState)
+            && originalCost != 0m)
+        {
+            modifiedCost = 0m;
+            return true;
+        }
+
+        // 漂移：本回合下一张驰轮车牌费用叠加减少。
         if (card.Owner is { } owner
             && originalCost > 0m
             && HasFlamestrider(card)
             && NextDiscounts.TryGetValue(owner, out var state)
             && state.Remaining > 0)
         {
-            modifiedCost = originalCost - 1m;
+            modifiedCost = Math.Max(0m, originalCost - state.Remaining);
             return true;
         }
 
@@ -100,7 +110,7 @@ public class FlamestriderHandler() : CustomSingletonModel(HookType.Combat)
 
         if (NextDiscounts.TryGetValue(player, out var state) && state.Remaining > 0)
         {
-            state.Remaining--;
+            state.Remaining = 0;
         }
 
         DiscountBestInHand(player);

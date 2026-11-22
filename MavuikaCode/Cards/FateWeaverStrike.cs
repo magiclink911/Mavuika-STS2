@@ -8,10 +8,10 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>织命重击：迸发 10 点夜魂，伤害翻倍。</summary>
+/// <summary>织命重击：2 费造成 12 点伤害，迸发 5 点夜魂改为造成 20 点伤害（升级后数值提升 1/3 为 16/27）。</summary>
 public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
-    public const int BurstCost = 10;
+    public const int BurstCost = 5;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
@@ -20,7 +20,7 @@ public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Bas
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(12m, ValueProp.Move),
-        new DynamicVar("BurstDamage", 24m),
+        new DynamicVar("BurstDamage", 20m),
         ModCardVars.ComputedDamage(
             "LiveDamage",
             static ctx =>
@@ -43,9 +43,9 @@ public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Bas
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(6m);
-        DynamicVars["BurstDamage"].UpgradeValueBy(6m);
-        DynamicVars["LiveDamage"].UpgradeValueBy(6m);
+        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars["BurstDamage"].UpgradeValueBy(7m);
+        DynamicVars["LiveDamage"].UpgradeValueBy(4m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

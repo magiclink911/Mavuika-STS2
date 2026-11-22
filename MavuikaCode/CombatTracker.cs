@@ -18,9 +18,99 @@ namespace Mavuika.MavuikaCode;
 /// </summary>
 public static class CombatTracker
 {
+    private sealed class TransitionRecord
+    {
+        public int EnteredCountInCombat;
+        public int ExitedCountInCombat;
+        public int LastEnteredTurn = -1;
+        public int LastExitedTurn = -1;
+    }
+
     private static readonly ConditionalWeakTable<ICombatState, Dictionary<ulong, int>> NightsoulTotals = new();
+    private static readonly ConditionalWeakTable<ICombatState, Dictionary<ulong, TransitionRecord>> BlessedTransitions = new();
 
     public static ISecondaryResourceHookListener NightsoulListener { get; } = new NightsoulLedgerListener();
+
+    private static int CurrentTurn(Player player, ICombatState combatState) =>
+        player.PlayerCombatState?.TurnNumber ?? combatState.RoundNumber;
+
+    private static TransitionRecord GetOrCreateRecord(Player player, ICombatState combatState)
+    {
+        var map = BlessedTransitions.GetOrCreateValue(combatState);
+        if (!map.TryGetValue(player.NetId, out var record))
+        {
+            record = new TransitionRecord();
+            map[player.NetId] = record;
+        }
+
+        return record;
+    }
+
+    public static void RecordEnterBlessed(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null)
+        {
+            return;
+        }
+
+        var record = GetOrCreateRecord(player, combatState);
+        record.EnteredCountInCombat++;
+        record.LastEnteredTurn = CurrentTurn(player, combatState);
+    }
+
+    public static void RecordExitBlessed(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null)
+        {
+            return;
+        }
+
+        var record = GetOrCreateRecord(player, combatState);
+        record.ExitedCountInCombat++;
+        record.LastExitedTurn = CurrentTurn(player, combatState);
+    }
+
+    public static int EnteredBlessedInCombat(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null)
+        {
+            return 0;
+        }
+
+        return BlessedTransitions.TryGetValue(combatState, out var map) && map.TryGetValue(player.NetId, out var record)
+            ? record.EnteredCountInCombat
+            : 0;
+    }
+
+    public static bool HasEnteredBlessedThisTurn(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null || !CombatManager.Instance.IsInProgress)
+        {
+            return false;
+        }
+
+        return BlessedTransitions.TryGetValue(combatState, out var map)
+            && map.TryGetValue(player.NetId, out var record)
+            && record.LastEnteredTurn == CurrentTurn(player, combatState);
+    }
+
+    public static bool HasExitedBlessedThisTurn(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null || !CombatManager.Instance.IsInProgress)
+        {
+            return false;
+        }
+
+        return BlessedTransitions.TryGetValue(combatState, out var map)
+            && map.TryGetValue(player.NetId, out var record)
+            && record.LastExitedTurn == CurrentTurn(player, combatState);
+    }
+
+    public static bool HasTransitionedBlessedThisTurn(Player? player, ICombatState? combatState) =>
+        HasEnteredBlessedThisTurn(player, combatState) || HasExitedBlessedThisTurn(player, combatState);
+
+    public static bool HasEnteredAndExitedBlessedThisTurn(Player? player, ICombatState? combatState) =>
+        HasEnteredBlessedThisTurn(player, combatState) && HasExitedBlessedThisTurn(player, combatState);
 
     /// <summary>本回合该玩家已打出的攻击牌张数（查官方 CombatHistory）。</summary>
     public static int AttacksPlayedThisTurn(Player? player, ICombatState? combatState)

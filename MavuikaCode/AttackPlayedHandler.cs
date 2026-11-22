@@ -13,24 +13,6 @@ public class AttackPlayedHandler() : CustomSingletonModel(HookType.Combat)
 {
     public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var played = cardPlay.Card;
-        if (played.Type != CardType.Attack)
-        {
-            return Task.CompletedTask;
-        }
-
-        var player = played.Owner;
-        if (player is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        // 焰舞：手里每看到一张攻击被打出就降 1 费（仅影响持有焰舞的玩家）。
-        foreach (var dance in PileType.Hand.GetPile(player).Cards.OfType<Cards.FlameDance>())
-        {
-            dance.EnergyCost.AddThisTurn(-1, reduceOnly: true);
-        }
-
         return Task.CompletedTask;
     }
 }

@@ -109,7 +109,7 @@ public class PilgrimPower : Powers.MavuikaPower
         ModelDb.Card<FeatherFlowerGuild>().Id,
     ];
 
-    /// <summary>打出部族牌时记账，集齐就发奖励。</summary>
+    /// <summary>打出部族牌时记账，集齐后让玩家选择众志成城并直接打出。</summary>
     public static async Task Witness(Player player, ModelId id, PlayerChoiceContext choiceContext)
     {
         if (player.Creature.GetPower<PilgrimPower>() is not { } power)
@@ -117,9 +117,10 @@ public class PilgrimPower : Powers.MavuikaPower
             return;
         }
 
+        var wasAllSeen = power.AllSeen;
         power.Mark(id);
 
-        if (!power.AllSeen)
+        if (wasAllSeen || !power.AllSeen)
         {
             return;
         }
@@ -131,7 +132,11 @@ public class PilgrimPower : Powers.MavuikaPower
         }
 
         var reward = combat.CreateCard(ModelDb.Card<UnitedFront>(), player);
-        await CardPileCmd.AddGeneratedCardToCombat(reward, PileType.Hand, player);
+        var chosen = choiceContext is ThrowingPlayerChoiceContext
+            ? reward
+            : (await CardSelectCmd.FromChooseACardScreen(choiceContext, [reward], player, canSkip: false)) ?? reward;
+
+        await CardCmd.AutoPlay(choiceContext, chosen, player.Creature);
     }
 }
 
@@ -341,7 +346,7 @@ public class UnitedFront() : MavuikaCard(0, CardType.Power, CardRarity.Token, Ta
             .Where(c => c.Type == CardType.Power && c.Id != Id)
             .ToList();
 
-        foreach (var model in cardPlay.IsAutoPlay ? powers.Take(1) : powers)
+        foreach (var model in powers)
         {
             var card = combat.CreateCard(model, Owner);
             if (IsUpgraded)

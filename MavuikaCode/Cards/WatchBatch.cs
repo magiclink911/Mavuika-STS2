@@ -13,12 +13,20 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>夜巡者：每次获得或消耗夜魂时获得格挡。</summary>
+/// <summary>夜巡者：每次获得或消耗夜魂时获得格挡；退出夜魂加持时额外获得大量格挡。</summary>
 public class NightWarden() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("BlockGain", 2m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("BlockGain", 2m),
+        new DynamicVar("ExitBlock", 4m)
+    ];
 
-    protected override void OnUpgrade() => DynamicVars["BlockGain"].UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars["BlockGain"].UpgradeValueBy(1m);
+        DynamicVars["ExitBlock"].UpgradeValueBy(2m);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -27,22 +35,17 @@ public class NightWarden() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon,
     }
 }
 
-/// <summary>夜巡者的能力本体：由 Nightsoul.Gain 与 Burst.Pay 统一回调。</summary>
+/// <summary>夜巡者的能力本体：由 Nightsoul.Gain、Burst.Pay 与 OnExitedBlessed 统一回调。</summary>
 public class NightWardenPower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     /// <summary>夜魂一有进出就给的格挡。</summary>
     public static async Task OnNightsoulTouched(Player player)
     {
-        if (player.Creature.GetPower<NightWardenPower>() is not { } power)
-        {
-            return;
-        }
-
-        if (power.Amount <= 0)
+        if (player.Creature.GetPower<NightWardenPower>() is not { } power || power.Amount <= 0)
         {
             return;
         }
@@ -50,57 +53,54 @@ public class NightWardenPower : Powers.MavuikaPower
         power.Flash();
         await CreatureCmd.GainBlock(player.Creature, power.Amount, ValueProp.Move, null);
     }
+
+    /// <summary>退出夜魂加持时额外获得 2 倍层数的格挡（2→4 / 3→6）。</summary>
+    public static async Task OnExitedBlessed(Player player)
+    {
+        if (player.Creature.GetPower<NightWardenPower>() is not { } power || power.Amount <= 0)
+        {
+            return;
+        }
+
+        power.Flash();
+        await CreatureCmd.GainBlock(player.Creature, power.Amount * 2m, ValueProp.Move, null);
+    }
 }
 
-/// <summary>熔火：每消耗 10 点夜魂获得力量。</summary>
+/// <summary>熔火：每当你进入或退出夜魂加持时获得力量。</summary>
 public class MoltenFlame() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("StrengthGain", 1m)];
 
     protected override void OnUpgrade() => DynamicVars["StrengthGain"].UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (Owner.Creature.GetPower<MoltenFlamePower>() is not null)
-        {
-            return;
-        }
-
         await PowerCmd.Apply<MoltenFlamePower>(
             choiceContext, Owner.Creature, DynamicVars["StrengthGain"].BaseValue, Owner.Creature, this);
     }
 }
 
-/// <summary>熔火的能力本体：累计消耗，每满 10 点给一次力量。</summary>
+/// <summary>熔火的能力本体：每当进入或退出夜魂加持时获得 Amount 点力量。</summary>
 public class MoltenFlamePower : Powers.MavuikaPower
 {
-    public const int Threshold = 10;
-
-    private int _accumulated;
-
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    /// <summary>图标上显示累计的夜魂消耗进度。</summary>
-    public override int DisplayAmount => _accumulated;
-
-    public static async Task OnNightsoulSpent(Player player, int spent)
+    public static async Task OnTransitioned(Player player)
     {
-        if (spent <= 0 || player.Creature.GetPower<MoltenFlamePower>() is not { } power)
+        if (player.Creature.GetPower<MoltenFlamePower>() is not { } power || power.Amount <= 0)
         {
             return;
         }
 
-        power._accumulated += spent;
-
-        while (power._accumulated >= Threshold)
-        {
-            power._accumulated -= Threshold;
-            power.Flash();
-            await PowerCmd.Apply<StrengthPower>(
-                new ThrowingPlayerChoiceContext(), player.Creature, power.Amount, player.Creature, null);
-        }
+        power.Flash();
+        await PowerCmd.Apply<StrengthPower>(
+            new ThrowingPlayerChoiceContext(), player.Creature, power.Amount, player.Creature, null);
     }
 }
 

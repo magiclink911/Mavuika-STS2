@@ -61,13 +61,15 @@ public class SunsFall() : MavuikaCard(3, CardType.Attack, CardRarity.Rare, Targe
     }
 }
 
-/// <summary>燃素洪流：抽牌给能量，迸发够就整段再来一次。</summary>
-public class PhlogistonSurge() : MavuikaCard(2, CardType.Skill, CardRarity.Rare, TargetType.Self)
+/// <summary>燃素洪流：3 费抽牌给 3 能量，迸发 20 点夜魂整段再来一次。</summary>
+public class PhlogistonSurge() : MavuikaCard(3, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
     public const int BurstCost = 20;
+
+    protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3)];
 
@@ -89,7 +91,7 @@ public class PhlogistonSurge() : MavuikaCard(2, CardType.Skill, CardRarity.Rare,
     private async Task RunOnce(PlayerChoiceContext choiceContext)
     {
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        await PlayerCmd.GainEnergy(2, Owner);
+        await PlayerCmd.GainEnergy(3, Owner);
     }
 }
 

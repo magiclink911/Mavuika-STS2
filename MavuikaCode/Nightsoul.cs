@@ -25,22 +25,84 @@ public static class Nightsoul
 
         var before = Get(player);
         await SecondaryResourceCmd.Gain(player, MainFile.Nightsoul.Id, amount, source);
-        var gained = Get(player) - before;
+        var after = Get(player);
+        var gained = after - before;
         await Cards.NightWardenPower.OnNightsoulTouched(player);
         if (gained > 0)
         {
             await Cards.LeyLineCommunionPower.OnGained(player, gained);
         }
+
+        if (before == 0 && after > 0)
+        {
+            await OnEnteredBlessed(player);
+        }
+    }
+
+    /// <summary>神之心·火回合结束自然扣减：不触发迸发回血，但如果掉回 0 照常触发退出夜魂加持。</summary>
+    public static async Task Decay(Player player, int amount, AbstractModel? source = null)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        var before = Get(player);
+        var spend = Math.Min(before, amount);
+        if (spend <= 0)
+        {
+            return;
+        }
+
+        await SecondaryResourceCmd.Lose(player, MainFile.Nightsoul.Id, spend, source);
+        var after = Get(player);
+        await Cards.NightWardenPower.OnNightsoulTouched(player);
+        if (before > 0 && after == 0)
+        {
+            await OnExitedBlessed(player);
+        }
+    }
+
+    /// <summary>夜魂由 0 变为大于 0（进入夜魂加持）时统一触发。</summary>
+    public static async Task OnEnteredBlessed(Player player)
+    {
+        var combat = player.Creature.CombatState;
+        CombatTracker.RecordEnterBlessed(player, combat);
+        await Powers.NameOfHumanityPower.OnEnteredBlessed(player);
+        await Cards.MoltenFlamePower.OnTransitioned(player);
+        await Cards.GatheringSparkPower.OnTransitioned(player);
+        await Cards.RekindledFlame.OnEnteredBlessed(player);
+    }
+
+    /// <summary>夜魂由大于 0 归零（退出夜魂加持）时统一触发。</summary>
+    public static async Task OnExitedBlessed(Player player)
+    {
+        var combat = player.Creature.CombatState;
+        CombatTracker.RecordExitBlessed(player, combat);
+        await Powers.NameOfHumanityPower.OnExitedBlessed(player);
+        await Cards.UndyingEmbersPower.OnExitedBlessed(player);
+        await Cards.MoltenFlamePower.OnTransitioned(player);
+        await Cards.NightWardenPower.OnExitedBlessed(player);
+        await Cards.ObsidianTomePower.OnExitedBlessed(player);
+        await Cards.GatheringSparkPower.OnTransitioned(player);
     }
 }
 
 /// <summary>
-/// 迸发：夜魂够就扣掉对应数量换取额外效果；不够就什么都不发生，这张牌照常打出。
-/// 单次迸发不再设全局内置上限，由具体卡牌自行决定上限。
+/// 迸发：夜魂够就扣掉对应数量换取额外效果（持有「夜主的授记」时只要拥有夜魂也可消耗至 0 触发）。
 /// </summary>
 public static class Burst
 {
-    public static bool CanPay(Player player, int amount) => Nightsoul.Get(player) >= amount;
+    public static bool CanPay(Player player, int amount)
+    {
+        var have = Nightsoul.Get(player);
+        if (have >= amount)
+        {
+            return true;
+        }
+
+        return have > 0 && player.Creature.GetPower<Cards.NightLordsEdictPower>() is not null;
+    }
 
     /// <summary>扣掉指定数量（不超过当前拥有量），返回实际扣掉的数量。</summary>
     public static async Task<int> Pay(Player player, int amount, AbstractModel? source = null)
@@ -50,17 +112,22 @@ public static class Burst
             return 0;
         }
 
-        var have = Nightsoul.Get(player);
-        var spend = Math.Min(have, amount);
+        var before = Nightsoul.Get(player);
+        var spend = Math.Min(before, amount);
         if (spend <= 0)
         {
             return 0;
         }
 
         await SecondaryResourceCmd.Lose(player, MainFile.Nightsoul.Id, spend, source);
+        var after = Nightsoul.Get(player);
         await Powers.CrucibleOfLifePower.OnNightsoulSpent(player, spend);
         await Cards.NightWardenPower.OnNightsoulTouched(player);
-        await Cards.MoltenFlamePower.OnNightsoulSpent(player, spend);
+        if (before > 0 && after == 0)
+        {
+            await Nightsoul.OnExitedBlessed(player);
+        }
+
         return spend;
     }
 

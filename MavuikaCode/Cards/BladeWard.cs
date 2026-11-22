@@ -20,7 +20,7 @@ public class BladeWard() : MavuikaCard(2, CardType.Skill, CardRarity.Common, Tar
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(5m);
-        DynamicVars["NightsoulGain"].UpgradeValueBy(3m);
+        DynamicVars["NightsoulGain"].UpgradeValueBy(5m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

@@ -107,11 +107,9 @@ public class KiongoziPower : Powers.MavuikaPower
     }
 }
 
-/// <summary>龙族之心：每回合前几张驰轮车牌会被 0 费复制。</summary>
+/// <summary>龙族之心：每回合前几张驰轮车牌会被 0 费复制（自身不带驰轮车词条，避免自我复制）。</summary>
 public class Dragonheart() : MavuikaCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
-
     protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> ExtraHoverTips =>
         [.. FlamestriderHandler.TipsFor(this)];
 
@@ -148,7 +146,7 @@ public class DragonheartPower : Powers.MavuikaPower
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (_usedThisTurn >= (int)Amount)
+        if (cardPlay.Card is Dragonheart || _usedThisTurn >= (int)Amount)
         {
             return;
         }

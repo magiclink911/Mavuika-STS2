@@ -95,25 +95,19 @@ public class UnstableBurning() : MavuikaCard(0, CardType.Skill, CardRarity.Rare,
     }
 }
 
-/// <summary>夜神之赐：获得夜魂，夜魂够高时再来一次。</summary>
+/// <summary>夜神之赐：获得大量夜魂，消耗。</summary>
 public class NightLordsGift() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    public const int Threshold = 30;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Gain", 15m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Gain", 30m)];
 
-    protected override void OnUpgrade() => DynamicVars["Gain"].UpgradeValueBy(5m);
+    protected override void OnUpgrade() => DynamicVars["Gain"].UpgradeValueBy(10m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var gain = DynamicVars["Gain"].IntValue;
-
         await Nightsoul.Gain(Owner, gain, this);
-
-        if (Nightsoul.Get(Owner) > Threshold)
-        {
-            await Nightsoul.Gain(Owner, gain, this);
-        }
     }
 }
 

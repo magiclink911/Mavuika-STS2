@@ -15,11 +15,11 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>燔天：每迸发 5 点夜魂就多打一次（最多迸发 3 次），不足 5 点不烧。</summary>
+/// <summary>燔天：迸发最多 20 点夜魂，每消耗 5 点多打一次（最多额外攻击 4 次）。</summary>
 public class BurningSky() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy)
 {
     public const int ChunkSize = 5;
-    public const int MaxBursts = 3;
+    public const int MaxBursts = 4;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
@@ -63,9 +63,11 @@ public class BurningSky() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon,
     }
 }
 
-/// <summary>燃尽：迸发所有夜魂，每点加伤（不设迸发上限）。</summary>
+/// <summary>燃尽：迸发最多 20 点夜魂，每点加伤。</summary>
 public class BurnOut() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public const int MaxBurst = 20;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
@@ -83,7 +85,8 @@ public class BurnOut() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon, Ta
                     return baseDmg;
                 }
 
-                return baseDmg + Nightsoul.Get(ctx.Player) * ctx.GetCardBaseValueOrDefault("PerNightsoul");
+                var spend = Math.Min(Nightsoul.Get(ctx.Player), MaxBurst);
+                return baseDmg + spend * ctx.GetCardBaseValueOrDefault("PerNightsoul");
             },
             baseValue: 20m)
     ];
@@ -100,7 +103,7 @@ public class BurnOut() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon, Ta
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var spent = await Burst.PayAll(Owner, this);
+        var spent = await Burst.Pay(Owner, MaxBurst, this);
         var amount = DynamicVars.Damage.BaseValue + spent * DynamicVars["PerNightsoul"].BaseValue;
 
         var command = await DamageCmd.Attack(amount)
@@ -196,30 +199,26 @@ public class Overload() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, Ta
     }
 }
 
-/// <summary>加速：本回合打出燃素时额外给能量。</summary>
+/// <summary>加速：抽牌（自身带驰轮车词条）。</summary>
 public class Accelerate() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new CardsVar(2),
-        new DynamicVar("NightsoulBonus", 3m)
+        new CardsVar(3)
     ];
 
     protected override void OnUpgrade()
     {
         DynamicVars.Cards.UpgradeValueBy(1m);
-        DynamicVars["NightsoulBonus"].UpgradeValueBy(2m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        await PowerCmd.Apply<AcceleratePower>(
-            choiceContext, Owner.Creature, DynamicVars["NightsoulBonus"].BaseValue, Owner.Creature, this);
     }
 }
 

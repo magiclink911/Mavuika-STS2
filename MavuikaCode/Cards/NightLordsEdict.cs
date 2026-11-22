@@ -6,11 +6,11 @@ using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>澶滀富鐨勬巿璁帮細澶滈瓊涓婇檺鎻愰珮鍒?120锛岃幏鍙栨晥鐜?+25%銆傚浐瀹氬崌绾у舰鎬侊紝娌℃湁鏈崌绾х増銆?/summary>
+/// <summary>夜主的授记：夜魂上限 +40，获取量翻倍，拥有夜魂时不足也可迸发到 0。</summary>
 public class NightLordsEdict() : MavuikaCard(1, CardType.Power, CardRarity.Ancient, TargetType.Self)
 {
     public const int BonusMax = 40;
-    public const decimal GainMultiplier = 1.25m;
+    public const decimal GainMultiplier = 2m;
     public const int ImmediateGain = 5;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Innate];

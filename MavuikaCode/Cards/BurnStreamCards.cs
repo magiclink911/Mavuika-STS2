@@ -171,7 +171,7 @@ public class SelfImmolation() : MavuikaCard(1, CardType.Power, CardRarity.Uncomm
     }
 }
 
-/// <summary>夜神契约：失去生命就换成夜魂。</summary>
+/// <summary>夜神契约：每当你失去生命，获得 10 点夜魂。</summary>
 public class NightLordPact() : MavuikaCard(2, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
@@ -179,7 +179,7 @@ public class NightLordPact() : MavuikaCard(2, CardType.Power, CardRarity.Uncommo
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<NightLordPactPower>(
-            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+            choiceContext, Owner.Creature, 10m, Owner.Creature, this);
     }
 }
 
@@ -208,12 +208,12 @@ public class SelfImmolationPower : MavuikaPower
     }
 }
 
-/// <summary>夜神契约的能力本体：每次失去生命，获得等量夜魂。</summary>
+/// <summary>夜神契约的能力本体：每次失去生命，获得 Amount 点夜魂（默认 5 点）。</summary>
 public class NightLordPactPower : MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
     {
@@ -228,6 +228,6 @@ public class NightLordPactPower : MavuikaPower
         }
 
         Flash();
-        await Nightsoul.Gain(player, (int)Math.Abs(delta) * 2, this);
+        await Nightsoul.Gain(player, (int)Amount, this);
     }
 }

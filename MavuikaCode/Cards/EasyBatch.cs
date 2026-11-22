@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Cards.DynamicVars;
@@ -30,7 +29,7 @@ public class TemperedBody() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon
     }
 }
 
-/// <summary>夜魂熔铸：迸发夜魂换抽牌。</summary>
+/// <summary>夜魂熔铸：迸发 5 点夜魂抽牌；若以此法退出夜魂加持，额外获得 1 点能量。</summary>
 public class NightsoulForging() : MavuikaCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -46,28 +45,27 @@ public class NightsoulForging() : MavuikaCard(0, CardType.Skill, CardRarity.Unco
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 
-    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) >= Cost;
+    protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, Cost);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (IsUpgraded)
-        {
-            await Burst.Pay(Owner, Cost, this);
-            await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-            return;
-        }
-
         if (!Burst.CanPay(Owner, Cost))
         {
             return;
         }
 
+        var wasBlessed = Nightsoul.IsBlessed(Owner);
         await Burst.Pay(Owner, Cost, this);
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+
+        if (wasBlessed && !Nightsoul.IsBlessed(Owner))
+        {
+            await PlayerCmd.GainEnergy(1, Owner);
+        }
     }
 }
 
-/// <summary>燎原：全体伤害，夜魂加持时这张牌不消耗费用（费用钩子统一在 FlamestriderHandler 处理）。</summary>
+/// <summary>燎原：全体伤害；若本回合退出过夜魂加持，这张牌的耗能变为 0（费用钩子统一在 FlamestriderHandler 处理）。</summary>
 public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -75,13 +73,13 @@ public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, Ta
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(20m, ValueProp.Move),
-        CombatTracker.BlessedFlagVar()
+        new DamageVar(20m, ValueProp.Move)
     ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);
 
-    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+    protected override bool ShouldGlowGoldInternal =>
+        CombatTracker.HasExitedBlessedThisTurn(Owner, CombatState);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -93,9 +91,11 @@ public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, Ta
     }
 }
 
-/// <summary>死境：生命值在 1/3 以下才可以回血，夜魂加持再多回一点。</summary>
+/// <summary>死境：回复生命（半血以下大幅提升），夜魂加持再多回 4 点，消耗。</summary>
 public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
@@ -103,26 +103,27 @@ public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncom
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HealVar(10m),
-        ModCardVars.Computed("BlessedHeal", static ctx => ctx.GetCardBaseValueOrDefault("Heal") + BlessedBonus, baseValue: 14m),
+        new HealVar(6m),
+        new DynamicVar("LowHeal", 12m),
+        ModCardVars.Computed("BlessedHeal", static ctx => ctx.GetCardBaseValueOrDefault("Heal") + BlessedBonus, baseValue: 10m),
+        ModCardVars.Computed("BlessedLowHeal", static ctx => ctx.GetCardBaseValueOrDefault("LowHeal") + BlessedBonus, baseValue: 16m),
         CombatTracker.BlessedFlagVar()
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Heal.UpgradeValueBy(4m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Heal.UpgradeValueBy(2m);
+        DynamicVars["LowHeal"].UpgradeValueBy(4m);
+    }
 
-    private bool IsLowHp => Owner.Creature.CurrentHp * 3 <= Owner.Creature.MaxHp;
+    private bool IsLowHp => Owner.Creature.CurrentHp * 2 <= Owner.Creature.MaxHp;
 
-    protected override bool ShouldGlowGoldInternal => IsLowHp;
+    protected override bool ShouldGlowGoldInternal => IsLowHp || Nightsoul.IsBlessed(Owner);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (!IsLowHp)
-        {
-            return;
-        }
-
-        var amount = DynamicVars.Heal.BaseValue
-                     + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
+        var baseHeal = IsLowHp ? DynamicVars["LowHeal"].BaseValue : DynamicVars.Heal.BaseValue;
+        var amount = baseHeal + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
 
         await CreatureCmd.Heal(Owner.Creature, amount);
     }

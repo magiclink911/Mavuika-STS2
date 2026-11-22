@@ -30,16 +30,6 @@ public class HeartOfFire : MavuikaRelic
             return;
         }
 
-        var reduce = Owner.Creature.GetPower<NameOfHumanityPower>() is { } humanity
-            ? (int)humanity.Amount
-            : 0;
-
-        var loss = DecayPerTurn - reduce;
-        if (loss <= 0)
-        {
-            return;
-        }
-
-        await SecondaryResourceCmd.Lose(Owner, MainFile.Nightsoul.Id, loss, this);
+        await Nightsoul.Decay(Owner, DecayPerTurn, this);
     }
 }
