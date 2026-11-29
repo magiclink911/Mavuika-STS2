@@ -13,6 +13,8 @@ namespace Mavuika.MavuikaCode.Cards;
 /// </summary>
 public class NightsoulWard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;

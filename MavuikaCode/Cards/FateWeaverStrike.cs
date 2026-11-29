@@ -20,7 +20,7 @@ public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Bas
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(12m, ValueProp.Move),
-        new DynamicVar("BurstDamage", 20m),
+        new DamageVar("BurstDamage", 20m, ValueProp.Move),
         ModCardVars.ComputedDamage(
             "LiveDamage",
             static ctx =>

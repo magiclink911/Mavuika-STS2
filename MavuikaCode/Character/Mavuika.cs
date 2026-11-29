@@ -6,6 +6,7 @@ using Mavuika.MavuikaCode.Relics;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Characters;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 
 namespace Mavuika.MavuikaCode.Character;
 
@@ -13,9 +14,13 @@ public class Mavuika : PlaceholderCharacterModel
 {
     public const string CharacterId = "Mavuika";
 
-    public static readonly Color Color = new("ff7a1a");
+    public static readonly Color Color = new("ff7338");
 
     public override Color NameColor => Color;
+    public override Color DialogueColor => new("ff8a4c");
+    public override Color MapDrawingColor => new("ff6c3e");
+    public override Color RemoteTargetingLineColor => new("6cf7e3");
+    public override Color RemoteTargetingLineOutline => new("ff6c3e");
     public override CharacterGender Gender => CharacterGender.Feminine;
     public override int StartingHp => 99;
 
@@ -55,4 +60,7 @@ public class Mavuika : PlaceholderCharacterModel
     public override string CustomCharacterSelectIconPath => "char_select_char_name.png".CharacterUiPath();
     public override string CustomCharacterSelectLockedIconPath => "char_select_char_name_locked.png".CharacterUiPath();
     public override string CustomMapMarkerPath => "map_marker_char_name.png".CharacterUiPath();
+
+    public override float DeathAnimTime => 0.9f;
+    public override NCreatureVisuals? CreateCustomVisuals() => UI.MavuikaCombatVisuals.Create();
 }

@@ -18,9 +18,19 @@ public class MotorViolence() : MavuikaCard(3, CardType.Skill, CardRarity.Rare, T
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded), HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+    [
+        .. FlamestriderHandler.TipsFor(this),
+        HoverTipFactory.FromCard<Phlogiston>(IsUpgraded),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed),
+        EnergyHoverTip
+    ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [CombatTracker.BlessedFlagVar()];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        CombatTracker.BlessedFlagVar(),
+        new EnergyVar(1)
+    ];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
@@ -43,7 +53,7 @@ public class MotorViolencePower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

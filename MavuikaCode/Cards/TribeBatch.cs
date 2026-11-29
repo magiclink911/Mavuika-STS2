@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -17,7 +18,7 @@ using BaseLib.Utils;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>英杰巡礼：每回合送一张还没见证过的部族牌。</summary>
+/// <summary>归火圣夜巡礼：每回合开始时送一张本场战斗尚未发放且未见证过的部族牌。</summary>
 public class HeroesPilgrimage() : MavuikaCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
@@ -33,16 +34,24 @@ public class HeroesPilgrimage() : MavuikaCard(3, CardType.Power, CardRarity.Rare
         }
 
         power.Auto = true;
-        await power.GrantNext(choiceContext);
     }
 }
 
-/// <summary>记录见证了哪些部族；集齐六张送众志成城。</summary>
+/// <summary>记录已发放与已见证的部族；集齐六张送众志成城。</summary>
 public class PilgrimPower : Powers.MavuikaPower
 {
-    private readonly HashSet<ModelId> _seen = new();
+    private HashSet<ModelId> _seen = new();
+    private HashSet<ModelId> _granted = new();
 
     public bool Auto { get; set; }
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _seen = new HashSet<ModelId>();
+        _granted = new HashSet<ModelId>();
+        Auto = false;
+    }
 
     public override PowerType Type => PowerType.Buff;
 
@@ -79,7 +88,7 @@ public class PilgrimPower : Powers.MavuikaPower
 
         var remaining = TribeCards
             .Select(m => ModelDb.GetById<CardModel>(m))
-            .Where(c => !_seen.Contains(c.Id))
+            .Where(c => !_granted.Contains(c.Id) && !_seen.Contains(c.Id))
             .ToList();
 
         if (remaining.Count == 0)
@@ -87,13 +96,14 @@ public class PilgrimPower : Powers.MavuikaPower
             return;
         }
 
-        var pick = remaining[Random.Shared.Next(remaining.Count)];
+        var pick = player.RunState.Rng.CombatCardGeneration.NextItem(remaining);
         var combat = Owner.CombatState;
-        if (combat is null)
+        if (pick is null || combat is null)
         {
             return;
         }
 
+        _granted.Add(pick.Id);
         Flash();
         var card = combat.CreateCard(pick, player);
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
@@ -189,26 +199,42 @@ public class ChildrenOfEcho() : MavuikaCard(2, CardType.Power, CardRarity.Token,
     }
 }
 
-/// <summary>烟谜主：把弃牌区的牌拿回手上，本回合免费。</summary>
+/// <summary>烟谜主：从弃牌堆中选择最多 3(4) 张牌，将它们打出。</summary>
 [Pool(typeof(TokenCardPool))]
 public class LordOfSmoke() : MavuikaCard(2, CardType.Power, CardRarity.Token, TargetType.Self)
 {
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3)];
+
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var maxSelect = DynamicVars.Cards.IntValue;
         var picked = cardPlay.IsAutoPlay
-            ? PileType.Discard.GetPile(Owner).Cards.Take(3).ToList()
+            ? PileType.Discard.GetPile(Owner).Cards
+                .Where(c => !c.Keywords.Contains(CardKeyword.Unplayable))
+                .Take(maxSelect)
+                .ToList()
             : (await CardSelectCmd.FromCombatPile(
                 choiceContext,
                 PileType.Discard.GetPile(Owner),
                 Owner,
-                new CardSelectorPrefs(SelectionScreenPrompt, 0, 99))).ToList();
+                new CardSelectorPrefs(SelectionScreenPrompt, 0, maxSelect),
+                c => !c.Keywords.Contains(CardKeyword.Unplayable))).ToList();
 
         foreach (var card in picked)
         {
-            await CardPileCmd.Add(card, PileType.Hand);
-            card.EnergyCost.SetThisTurn(0);
+            if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+            {
+                break;
+            }
+
+            if (card.Pile?.Type != PileType.Discard)
+            {
+                continue;
+            }
+
+            await CardCmd.AutoPlay(choiceContext, card, target: null);
         }
 
         await PilgrimPower.Witness(Owner, Id, choiceContext);
@@ -234,26 +260,26 @@ public class HangingWoods() : MavuikaCard(2, CardType.Power, CardRarity.Token, T
     private async Task GiveRandom(PlayerChoiceContext choiceContext, CardType type, int count)
     {
         var combat = Owner.Creature.CombatState;
-        var pool = Owner.Character.CardPool
+        var candidates = Owner.Character.CardPool
             .GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-            .Where(c => c.Type == type)
-            .ToList();
+            .Where(c => c.Type == type && c.Rarity != CardRarity.Token);
 
-        if (combat is null || pool.Count == 0)
+        if (combat is null)
         {
             return;
         }
 
-        for (var i = 0; i < count; i++)
+        var generated = CardFactory.GetForCombat(
+            Owner, candidates, count, Owner.RunState.Rng.CombatCardGeneration).ToList();
+
+        foreach (var card in generated)
         {
-            var model = pool[Random.Shared.Next(pool.Count)];
-            var card = combat.CreateCard(model, Owner);
             if (IsUpgraded)
             {
                 card.UpgradeInternal();
             }
 
-            card.EnergyCost.SetThisTurn(0);
+            card.EnergyCost.SetThisTurnOrUntilPlayed(0);
             await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, Owner);
         }
     }
@@ -278,26 +304,26 @@ public class NationOfWolu() : MavuikaCard(2, CardType.Power, CardRarity.Token, T
     private async Task GiveRandom(PlayerChoiceContext choiceContext, CardType type, int count)
     {
         var combat = Owner.Creature.CombatState;
-        var pool = Owner.Character.CardPool
+        var candidates = Owner.Character.CardPool
             .GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-            .Where(c => c.Type == type)
-            .ToList();
+            .Where(c => c.Type == type && c.Rarity != CardRarity.Token);
 
-        if (combat is null || pool.Count == 0)
+        if (combat is null)
         {
             return;
         }
 
-        for (var i = 0; i < count; i++)
+        var generated = CardFactory.GetForCombat(
+            Owner, candidates, count, Owner.RunState.Rng.CombatCardGeneration).ToList();
+
+        foreach (var card in generated)
         {
-            var model = pool[Random.Shared.Next(pool.Count)];
-            var card = combat.CreateCard(model, Owner);
             if (IsUpgraded)
             {
                 card.UpgradeInternal();
             }
 
-            card.EnergyCost.SetThisTurn(0);
+            card.EnergyCost.SetThisTurnOrUntilPlayed(0);
             await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, Owner);
         }
     }
@@ -341,9 +367,16 @@ public class UnitedFront() : MavuikaCard(0, CardType.Power, CardRarity.Token, Ta
             return;
         }
 
+        var isMultiplayer = Owner.RunState.Players.Count > 1;
         var powers = Owner.Character.CardPool
             .GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
-            .Where(c => c.Type == CardType.Power && c.Id != Id)
+            .Where(c => c.Type == CardType.Power
+                && c.CanBeGeneratedInCombat
+                && c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare
+                && c.Id != Id
+                && c.Id != ModelDb.Card<HeroesPilgrimage>().Id
+                && (isMultiplayer || c.MultiplayerConstraint != CardMultiplayerConstraint.MultiplayerOnly)
+                && (!isMultiplayer || c.MultiplayerConstraint != CardMultiplayerConstraint.SingleplayerOnly))
             .ToList();
 
         foreach (var model in powers)

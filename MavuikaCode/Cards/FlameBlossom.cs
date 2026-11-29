@@ -11,7 +11,10 @@ namespace Mavuika.MavuikaCode.Cards;
 public class FlameBlossom() : MavuikaCard(2, CardType.Attack, CardRarity.Common, TargetType.RandomEnemy)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish)
+    ];
 
     protected override bool ShouldGlowGoldInternal =>
         CombatTracker.HasTransitionedBlessedThisTurn(Owner, CombatState);

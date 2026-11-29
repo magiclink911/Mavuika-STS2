@@ -14,11 +14,12 @@ public class PyroArchonForm() : MavuikaCard(3, CardType.Power, CardRarity.Rare, 
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<PyroArchonFormPower>(
+        var power = await PowerCmd.Apply<PyroArchonFormPower>(
             choiceContext,
             Owner.Creature,
             1m,
             Owner.Creature,
             this);
+        power?.SyncVars();
     }
 }

@@ -29,6 +29,7 @@ public partial class MainFile : Node
 
         // 让 RitsuLib 能发现本程序集里的注解注册。
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
+        Cards.StrongestNameHandler.Initialize();
 
         var registry = RitsuLibFramework.GetSecondaryResourceRegistry(ModId);
         Nightsoul = registry.Register("nightsoul", new SecondaryResourceDefinition(
@@ -68,6 +69,21 @@ public partial class MainFile : Node
                     return display;
                 },
                 BaseLib.Patches.UI.ExtraCombatUi.CombatUiPositioning.None);
+
+            // 全屏夜魂边缘彩焰光效与进入/退出加持视觉冲击。
+            BaseLib.Patches.UI.ExtraCombatUi.RegisterCombatUiElement(
+                (ui, player, combat) =>
+                {
+                    if (player.Character is not Mavuika.MavuikaCode.Character.Mavuika)
+                    {
+                        return null;
+                    }
+
+                    var screenVfx = new UI.NightsoulScreenVfx().Setup(player);
+                    ui.AddChild(screenVfx);
+                    return screenVfx;
+                },
+                BaseLib.Patches.UI.ExtraCombatUi.CombatUiPositioning.None);
         }
         catch (Exception e)
         {
@@ -94,11 +110,6 @@ public partial class MainFile : Node
                         description += "\n[gold]（可以被力量影响）[/gold]";
                     }
 
-                    if (card is Cards.EngineRoar && card.IsUpgraded)
-                    {
-                        description = description.Replace("「[gold]燃素[/gold]」", "升级后的「[gold]燃素[/gold]」");
-                    }
-
                     if (card.Type != CardType.Attack)
                     {
                         return;
@@ -115,7 +126,7 @@ public partial class MainFile : Node
                         return;
                     }
 
-                    var cost = card.EnergyCost.Canonical;
+                    var cost = Powers.CrucibleOfLifePower.GetEffectiveHpCost(card);
                     if (cost <= 0)
                     {
                         return;

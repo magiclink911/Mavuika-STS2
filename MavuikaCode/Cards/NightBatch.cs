@@ -13,40 +13,38 @@ using MegaCrit.Sts2.Core.Models;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>破夜的焰光：烧掉手里的非技能牌换燃素，夜魂加持时连技能牌也能烧。</summary>
+/// <summary>破夜的焰光：消耗抽牌堆中最多 3 张非技能牌，每消耗 1 张将 1 张（升级后为升级版）「燃素」加入弃牌堆。</summary>
 public class NightbreakFlame() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+    [
+        HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)
+    ];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("Count", 3m),
-        CombatTracker.BlessedFlagVar()
+        new DynamicVar("Count", 3m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(2m);
-
-    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
+    protected override void OnUpgrade() { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var blessed = Nightsoul.IsBlessed(Owner);
         var limit = DynamicVars["Count"].IntValue;
 
         var cards = cardPlay.IsAutoPlay
-            ? PileType.Hand.GetPile(Owner).Cards
-                .Where(c => blessed ? c != this : c.Type != CardType.Skill && c != this)
+            ? PileType.Draw.GetPile(Owner).Cards
+                .Where(c => c.Type != CardType.Skill && c != this)
                 .Take(limit)
                 .ToList()
             : (await CardSelectCmd.FromCombatPile(
                 choiceContext,
-                PileType.Hand.GetPile(Owner),
+                PileType.Draw.GetPile(Owner),
                 Owner,
                 new CardSelectorPrefs(SelectionScreenPrompt, 0, limit),
-                c => blessed ? c != this : c.Type != CardType.Skill && c != this)).ToList();
+                c => c.Type != CardType.Skill && c != this)).ToList();
         if (cards.Count == 0)
         {
             return;
@@ -57,13 +55,17 @@ public class NightbreakFlame() : MavuikaCard(0, CardType.Skill, CardRarity.Rare,
             await CardCmd.Exhaust(choiceContext, card);
         }
 
-        await PhlogistonFactory.PushToHand(choiceContext, Owner, cards.Count, IsUpgraded);
+        await PhlogistonFactory.PushToDiscard(choiceContext, Owner, cards.Count, upgraded: IsUpgraded);
     }
 }
 
 /// <summary>基扬戈兹：回合开始抽一张，再从任意牌堆烧掉一张状态牌换能量。</summary>
 public class Kiongozi() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [EnergyHoverTip];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1)];
+
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -77,7 +79,7 @@ public class KiongoziPower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
@@ -87,23 +89,37 @@ public class KiongoziPower : Powers.MavuikaPower
             return;
         }
 
-        await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), 1m, player);
+        var count = Math.Max(1, (int)Amount);
+        await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), count, player);
 
-        var statuses = PileType.Hand.GetPile(player).Cards
-            .Concat(PileType.Draw.GetPile(player).Cards)
-            .Concat(PileType.Discard.GetPile(player).Cards)
-            .Where(c => c.Type == CardType.Status)
-            .ToList();
-
-        if (statuses.Count == 0)
+        var flashed = false;
+        for (var i = 0; i < count; i++)
         {
-            return;
-        }
+            var statuses = PileType.Hand.GetPile(player).Cards
+                .Concat(PileType.Draw.GetPile(player).Cards)
+                .Concat(PileType.Discard.GetPile(player).Cards)
+                .Where(c => c.Type == CardType.Status)
+                .ToList();
 
-        var target = statuses[Random.Shared.Next(statuses.Count)];
-        Flash();
-        await CardCmd.Exhaust(new ThrowingPlayerChoiceContext(), target);
-        await PlayerCmd.GainEnergy(1, player);
+            if (statuses.Count == 0)
+            {
+                break;
+            }
+
+            var target = player.RunState.Rng.CombatCardSelection.NextItem(statuses);
+            if (target is null)
+            {
+                break;
+            }
+            if (!flashed)
+            {
+                Flash();
+                flashed = true;
+            }
+
+            await CardCmd.Exhaust(new ThrowingPlayerChoiceContext(), target);
+            await PlayerCmd.GainEnergy(1, player);
+        }
     }
 }
 
@@ -129,14 +145,20 @@ public class DragonheartPower : Powers.MavuikaPower
 {
     private int _usedThisTurn;
 
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _usedThisTurn = 0;
+    }
+
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (participants.Contains(Owner))
+        if (side == CombatSide.Player && participants.Contains(Owner))
         {
             _usedThisTurn = 0;
         }
@@ -171,7 +193,7 @@ public class DragonheartPower : Powers.MavuikaPower
             copy.UpgradeInternal();
         }
 
-        copy.EnergyCost.SetThisTurn(0);
+        copy.EnergyCost.SetThisTurnOrUntilPlayed(0);
         await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, player);
     }
 }
@@ -192,7 +214,7 @@ public class AshesToFlamePower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
@@ -202,22 +224,48 @@ public class AshesToFlamePower : Powers.MavuikaPower
             return;
         }
 
-        var attacks = PileType.Discard.GetPile(player).Cards
-            .Where(c => c.Type == CardType.Attack)
-            .ToList();
-
-        if (attacks.Count == 0)
+        var count = Math.Max(1, (int)Amount);
+        for (var i = 0; i < count; i++)
         {
-            return;
+            if (CombatManager.Instance.IsOverOrEnding || Owner.IsDead)
+            {
+                break;
+            }
+
+            var attacks = PileType.Discard.GetPile(player).Cards
+                .Where(c => c.Type == CardType.Attack)
+                .ToList();
+
+            if (attacks.Count == 0)
+            {
+                break;
+            }
+
+            // 回合开始时不能弹选牌框（会抛 NotImplementedException 把整条钩子链打断），按战斗随机种子挑一张。
+            var card = player.RunState.Rng.CombatCardSelection.NextItem(attacks);
+            if (card is null)
+            {
+                break;
+            }
+
+            Creature? target = null;
+            if (card.TargetType == TargetType.AnyEnemy)
+            {
+                var hittable = combatState.HittableEnemies.ToList();
+                if (hittable.Count == 0)
+                {
+                    continue;
+                }
+
+                target = player.RunState.Rng.CombatTargets.NextItem(hittable);
+            }
+
+            if (i == 0)
+            {
+                Flash();
+            }
+
+            await CardCmd.AutoPlay(new ThrowingPlayerChoiceContext(), card, target);
         }
-
-        // 回合开始时不能弹选牌框（会抛 NotImplementedException 把整条钩子链打断），随机挑一张。
-        var card = attacks[Random.Shared.Next(attacks.Count)];
-
-        var target = card.TargetType == TargetType.AnyEnemy
-            ? combatState.Enemies.FirstOrDefault(e => !e.IsDead)
-            : Owner;
-
-        await CardCmd.AutoPlay(new ThrowingPlayerChoiceContext(), card, target);
     }
 }

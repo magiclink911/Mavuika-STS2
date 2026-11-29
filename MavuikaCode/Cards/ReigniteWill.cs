@@ -10,9 +10,11 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>重燃战意：打出后给两张 0 费抉择牌，选一张用。</summary>
-public class ReigniteWill() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.Self)
+/// <summary>重燃战意：3 费稀有技能（消耗），将「焚尽」与「炙魂祭」加入手牌。</summary>
+public class ReigniteWill() : MavuikaCard(3, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromCard<ReigniteWillBurnout>(IsUpgraded),
@@ -44,41 +46,31 @@ public class ReigniteWill() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, T
     }
 }
 
-/// <summary>重燃战意·焚尽：烧掉手里所有状态牌，每张打一次。</summary>
+/// <summary>重燃战意·焚尽：0 费技能，消耗抽牌堆、手牌和弃牌堆中所有状态牌，每消耗 1 张获得 12(16) 点格挡。</summary>
 [Pool(typeof(TokenCardPool))]
-public class ReigniteWillBurnout() : MavuikaCard(0, CardType.Skill, CardRarity.Token, TargetType.RandomEnemy)
+public class ReigniteWillBurnout() : MavuikaCard(0, CardType.Skill, CardRarity.Token, TargetType.Self)
 {
-    public const int PerCard = 18;
+    public override bool GainsBlock => true;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("PerCard", PerCard)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(CardKeyword.Exhaust)];
 
-    protected override void OnUpgrade() => DynamicVars["PerCard"].UpgradeValueBy(5m);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(12m, ValueProp.Move)];
+
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var combat = Owner.Creature.CombatState;
-        if (combat is null)
-        {
-            return;
-        }
-
-        var statuses = PileType.Hand.GetPile(Owner).Cards
-            .Where(c => c.Type == CardType.Status)
+        var statuses = PileType.Draw.GetPile(Owner).Cards
+            .Concat(PileType.Hand.GetPile(Owner).Cards)
+            .Concat(PileType.Discard.GetPile(Owner).Cards)
+            .Where(c => c.Type == CardType.Status && c != this)
             .ToList();
 
         foreach (var card in statuses)
         {
             await CardCmd.Exhaust(choiceContext, card);
-        }
-
-        var per = DynamicVars["PerCard"].BaseValue;
-        for (var i = 0; i < statuses.Count; i++)
-        {
-            await DamageCmd.Attack(per)
-                .FromCard(this, cardPlay)
-                .TargetingRandomOpponents(combat)
-                .WithHitFx("vfx/vfx_attack_slash")
-                .Execute(choiceContext);
+            await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         }
     }
 }

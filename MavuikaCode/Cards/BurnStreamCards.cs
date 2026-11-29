@@ -42,7 +42,7 @@ public class BurningStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Common
 
         await CreatureCmd.Damage(
             choiceContext, Owner.Creature, hpLoss,
-            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, (CardModel?)null, cardPlay);
+            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
@@ -85,15 +85,15 @@ public class CompleteCombustion() : MavuikaCard(0, CardType.Skill, CardRarity.Un
 /// <summary>留下伤口：失去生命换格挡。</summary>
 public class Scarred() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    public override bool GainsBlock => true;
 
-    
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(13m, ValueProp.Move),
+        new BlockVar(17m, ValueProp.Move),
         new HpLossVar(3m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -111,7 +111,7 @@ public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(24m, ValueProp.Move),
-        new DynamicVar("LowHpDamage", 48m),
+        new DamageVar("LowHpDamage", 48m, ValueProp.Move),
         ModCardVars.ComputedDamage(
             "LiveDamage",
             static ctx =>
@@ -160,14 +160,21 @@ public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, 
 /// <summary>焚身：回合开始掉血换能量。</summary>
 public class SelfImmolation() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new HpLossVar(3m)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [EnergyHoverTip];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new HpLossVar(3m),
+        new EnergyVar(1)
+    ];
 
     protected override void OnUpgrade() => DynamicVars.HpLoss.UpgradeValueBy(-1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<SelfImmolationPower>(
-            choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue, Owner.Creature, this);
+        var power = await PowerCmd.Apply<SelfImmolationPower>(
+            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+        power?.AddHpLoss(DynamicVars.HpLoss.IntValue);
     }
 }
 
@@ -186,25 +193,44 @@ public class NightLordPact() : MavuikaCard(2, CardType.Power, CardRarity.Uncommo
 /// <summary>焚身的能力本体。</summary>
 public class SelfImmolationPower : MavuikaPower
 {
+    private int _totalHpLoss;
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _totalHpLoss = 0;
+    }
+
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("HpLossTotal", 3m)];
+
+    public void AddHpLoss(int hpLoss)
+    {
+        _totalHpLoss += hpLoss;
+        DynamicVars["HpLossTotal"].BaseValue = _totalHpLoss;
+    }
 
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (!participants.Contains(Owner) || Owner.Player is not { } player)
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
         {
             return;
         }
 
+        var stacks = Math.Max(1, (int)Amount);
+        var hpLoss = _totalHpLoss > 0 ? _totalHpLoss : 3 * stacks;
+
         Flash();
 
         await CreatureCmd.Damage(
-            new ThrowingPlayerChoiceContext(), Owner, Amount,
+            new ThrowingPlayerChoiceContext(), Owner, hpLoss,
             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, Owner);
 
-        await PlayerCmd.GainEnergy(1, player);
+        await PlayerCmd.GainEnergy(stacks, player);
     }
 }
 

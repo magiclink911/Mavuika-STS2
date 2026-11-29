@@ -129,6 +129,20 @@ public static class CombatTracker
     public static bool HasPlayedAttackThisTurn(Player? player, ICombatState? combatState) =>
         AttacksPlayedThisTurn(player, combatState) > 0;
 
+    /// <summary>本场战斗该玩家实际失去过生命的次数（穿透格挡或自伤）。</summary>
+    public static int HpLossCountInCombat(Player? player, ICombatState? combatState)
+    {
+        if (player is null || combatState is null || !CombatManager.Instance.IsInProgress)
+        {
+            return 0;
+        }
+
+        var creature = player.Creature;
+        return CombatManager.Instance.History.Entries
+            .OfType<DamageReceivedEntry>()
+            .Count(e => e.Receiver == creature && e.Result.UnblockedDamage > 0);
+    }
+
     /// <summary>本回合该玩家是否实际失去过生命（穿透格挡或自伤）。</summary>
     public static bool HasLostHpThisTurn(Player? player, ICombatState? combatState)
     {
@@ -209,14 +223,23 @@ public static class CombatTracker
     {
         public Task AfterSecondaryResourceChanged(SecondaryResourceChangeContext context)
         {
-            if (context.Definition.Id != MainFile.Nightsoul.Id || context.Delta <= 0)
+            if (context.Definition.Id != MainFile.Nightsoul.Id)
             {
                 return Task.CompletedTask;
             }
 
-            var map = NightsoulTotals.GetOrCreateValue(context.CombatState);
-            map.TryGetValue(context.Player.NetId, out var current);
-            map[context.Player.NetId] = current + context.Delta;
+            if (context.Delta > 0)
+            {
+                var map = NightsoulTotals.GetOrCreateValue(context.CombatState);
+                map.TryGetValue(context.Player.NetId, out var current);
+                map[context.Player.NetId] = current + context.Delta;
+            }
+
+            if (context.Delta != 0)
+            {
+                NightsoulDamageHandler.RefreshHandPreviews(context.Player);
+            }
+
             return Task.CompletedTask;
         }
     }

@@ -14,19 +14,25 @@ namespace Mavuika.MavuikaCode.Cards;
 /// <summary>积蓄火花：获得格挡；本回合内下一次进入或退出夜魂加持时获得能量。</summary>
 public class GatheringSpark() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish),
+        EnergyHoverTip
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(8m, ValueProp.Move),
-        new DynamicVar("EnergyGain", 1m)
+        new EnergyVar(1)
     ];
 
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(3m);
-        DynamicVars["EnergyGain"].UpgradeValueBy(1m);
+        DynamicVars.Energy.UpgradeValueBy(1m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -36,7 +42,7 @@ public class GatheringSpark() : MavuikaCard(1, CardType.Skill, CardRarity.Common
         await PowerCmd.Apply<GatheringSparkPower>(
             choiceContext,
             Owner.Creature,
-            DynamicVars["EnergyGain"].BaseValue,
+            DynamicVars.Energy.BaseValue,
             Owner.Creature,
             this);
     }
@@ -60,14 +66,5 @@ public class GatheringSparkPower : Powers.MavuikaPower
         power.Flash();
         await PowerCmd.Remove(power);
         await PlayerCmd.GainEnergy(gain, player);
-    }
-
-    public override async Task AfterSideTurnEnd(
-        PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == CombatSide.Player && participants.Contains(Owner))
-        {
-            await PowerCmd.Remove(this);
-        }
     }
 }

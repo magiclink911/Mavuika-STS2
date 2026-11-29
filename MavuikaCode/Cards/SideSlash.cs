@@ -7,22 +7,30 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>横劈：造成伤害，迸发 10 点夜魂回能并抽牌，若以此法退出夜魂加持再抽 1 张。</summary>
+/// <summary>横劈：造成伤害，迸发 10 点夜魂回能，若以此法退出夜魂加持则抽 1 张牌。</summary>
 public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public const int BurstCost = 10;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        EnergyHoverTip
+    ];
 
     protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move)
+        new DamageVar(10m, ValueProp.Move),
+        new EnergyVar(1)
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(3m);
+        DynamicVars.Energy.UpgradeValueBy(1m);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -39,11 +47,7 @@ public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
             return;
         }
 
-        var wasBlessed = Nightsoul.IsBlessed(Owner);
         await Burst.Pay(Owner, BurstCost, this);
-        await PlayerCmd.GainEnergy(1, Owner);
-
-        var draw = wasBlessed && !Nightsoul.IsBlessed(Owner) ? 2m : 1m;
-        await CardPileCmd.Draw(choiceContext, draw, Owner);
+        await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, Owner);
     }
 }

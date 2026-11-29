@@ -20,10 +20,16 @@ public class ResurrectionPoem() : MavuikaCard(3, CardType.Power, CardRarity.Rare
     }
 }
 
-/// <summary>还魂诗的本体：拦下一次致死。</summary>
+/// <summary>还魂诗的本体：拦下一次致死并在 AfterPreventingDeath 中异步回复三分之一生命后移除自身。</summary>
 public class ResurrectionPoemPower : Powers.MavuikaPower
 {
     private bool _used;
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _used = false;
+    }
 
     public override PowerType Type => PowerType.Buff;
 
@@ -33,24 +39,34 @@ public class ResurrectionPoemPower : Powers.MavuikaPower
     {
         if (_used || creature != Owner)
         {
-            return false;
+            return true;
+        }
+
+        return false;
+    }
+
+    public override async Task AfterPreventingDeath(Creature creature)
+    {
+        if (_used || creature != Owner)
+        {
+            return;
         }
 
         _used = true;
-        var heal = Math.Ceiling(Owner.MaxHp / 3m);
-        _ = CreatureCmd.Heal(Owner, heal);
         Flash();
-        return true;
+        var heal = Math.Max(1m, Math.Ceiling(Owner.MaxHp / 3m));
+        await CreatureCmd.Heal(Owner, heal);
+        await PowerCmd.Remove(this);
     }
 }
 
-/// <summary>击碎绝望：换一个额外回合，代价是下回合结束时的死亡。</summary>
+/// <summary>击碎绝望：换一个额外回合，代价是下回合结束时的死亡（升级获得保留）。</summary>
 public class ShatterDespair() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     /// <summary>不让随机效果把它打出来。</summary>
     public override bool CanBeGeneratedInCombat => false;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -64,12 +80,18 @@ public class ShatterDespair() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, 
     }
 }
 
-/// <summary>击碎绝望的本体：给一个额外回合，额外回合开始时抽牌至手牌上限，结束时若敌人还活着就把玩家处死。</summary>
+/// <summary>击碎绝望的本体：给一个额外回合，下回合结束时若敌人还活着就把玩家处死。</summary>
 public class ShatterDespairPower : Powers.MavuikaPower
 {
     private bool _granted;
-    private bool _needFillHand;
     private bool _doomed;
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _granted = false;
+        _doomed = false;
+    }
 
     public override PowerType Type => PowerType.Buff;
 
@@ -83,27 +105,9 @@ public class ShatterDespairPower : Powers.MavuikaPower
         }
 
         _granted = true;
-        _needFillHand = true;
         _doomed = true;
         Flash();
         return true;
-    }
-
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (!_needFillHand || player != Owner.Player)
-        {
-            return;
-        }
-
-        _needFillHand = false;
-        var hand = PileType.Hand.GetPile(player).Cards.Count;
-        var missing = Math.Max(0, CardPile.MaxCardsInHand - hand);
-        if (missing > 0)
-        {
-            Flash();
-            await CardPileCmd.Draw(choiceContext, missing, player);
-        }
     }
 
     public override async Task AfterSideTurnEnd(

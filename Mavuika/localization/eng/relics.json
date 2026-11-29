@@ -1,8 +1,12 @@
 {
   "MAVUIKA-HEART_OF_FIRE.title": "神之心·火",
-  "MAVUIKA-HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]；回合结束时，失去[blue]5[/blue]点[gold]夜魂[/gold]。",
-  "MAVUIKA-HEART_OF_FIRE.flavor": "燃素不在魂里，火在心里。",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "焚耀千阳",
+  "MAVUIKA-HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]。",
+  "MAVUIKA-HEART_OF_FIRE.flavor": "「为了愿望而步上巡礼，为了最强之名而云聚争斗……\n「最后为了梦在劫火中燃尽。\n「灰烬中如果留下了最初的心，那他就达成了原神的真实。」",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.title": "燃烧的神之心·火",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]；每[blue]1[/blue]点[gold]夜魂[/gold]提供的攻击增伤由[blue]1%[/blue]提升至[blue]1.5%[/blue]。",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.flavor": "「火神从未独行。当归火燃遍长夜，无数代人的愿望便化作不熄的烈阳。」",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "焚曜千阳",
   "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "在每场战斗开始时，将[blue]{Cards}[/blue]张「[gold]燃素[/gold]」洗入你的[gold]抽牌堆[/gold]。\n你每回合可使用「[gold]燃素[/gold]」的上限改为[blue]{Limit}[/blue]张。",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "烈阳不熄，战意长明。"
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "「或许在深邃的长夜眼中，太阳也只不过是一颗黯淡的星辰，」\n「但冷酷而诡诈的命运啊，它唯一不曾夺走的东西便是希望。」",
+  "SEA_GLASS.MAVUIKA-MAVUIKA.title": "彩焰玻璃"
 }

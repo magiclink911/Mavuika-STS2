@@ -6,14 +6,14 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>称名之刻：解放的先古形态。</summary>
+/// <summary>称名之刻：解放的先古形态，对所有敌人造成 20 点伤害，获得 20 点夜魂；升级后变为 0 费。</summary>
 public class TheNamedMoment() : MavuikaCard(1, CardType.Attack, CardRarity.Ancient, TargetType.AllEnemies)
 {
-    public const int NightsoulGain = 15;
+    public const int NightsoulGain = 20;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(15m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(20m, ValueProp.Move)];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(5m);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -23,6 +23,6 @@ public class TheNamedMoment() : MavuikaCard(1, CardType.Attack, CardRarity.Ancie
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
 
-        await Nightsoul.Gain(Owner, IsUpgraded ? NightsoulGain + 5 : NightsoulGain, this);
+        await Nightsoul.Gain(Owner, NightsoulGain, this);
     }
 }

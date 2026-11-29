@@ -11,7 +11,7 @@ namespace Mavuika.MavuikaCode.Cards;
 public class BlazingSun() : MavuikaCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite)];
 
     protected override bool ShouldGlowGoldInternal => !Nightsoul.IsBlessed(Owner);
 

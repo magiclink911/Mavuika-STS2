@@ -3,6 +3,8 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -19,23 +21,43 @@ public class PyroArchonFormPower : MavuikaPower
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("NightsoulTotal", NightsoulGain),
+        new DynamicVar("BlockTotal", BlockGain)
+    ];
+
+    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
+    {
+        SyncVars();
+        return Task.CompletedTask;
+    }
+
+    public void SyncVars()
+    {
+        var stacks = Math.Max(1, (int)Amount);
+        DynamicVars["NightsoulTotal"].BaseValue = NightsoulGain * stacks;
+        DynamicVars["BlockTotal"].BaseValue = BlockGain * stacks;
+    }
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (!participants.Contains(Owner))
+        if (side != CombatSide.Player || !participants.Contains(Owner))
         {
             return;
         }
 
+        var stacks = Math.Max(1, (int)Amount);
         Flash();
 
         if (Owner.Player is { } player)
         {
-            await Nightsoul.Gain(player, NightsoulGain, this);
+            await Nightsoul.Gain(player, NightsoulGain * stacks, this);
         }
 
-        await CreatureCmd.GainBlock(Owner, BlockGain, ValueProp.Move, null);
-        await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Owner, StrengthGain, Owner, null);
+        await CreatureCmd.GainBlock(Owner, BlockGain * stacks, ValueProp.Move, null);
+        await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Owner, StrengthGain * stacks, Owner, null);
     }
 }

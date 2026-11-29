@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>诸火武装：X 费，塞 2X 张燃素进抽牌堆，获得 5X 点夜魂（升级后不再消耗）。</summary>
+/// <summary>诸火武装：X 费（消耗），塞 2X 张燃素进抽牌堆，获得 5X 点夜魂（升级后改为 X+1，仍消耗）。</summary>
 public class AllFlameArmament() : MavuikaCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -12,13 +12,16 @@ public class AllFlameArmament() : MavuikaCard(0, CardType.Skill, CardRarity.Unco
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
-
     protected override bool HasEnergyCostX => true;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var x = EnergyCost.CapturedXValue;
+        var x = ResolveEnergyXValue();
+        if (IsUpgraded)
+        {
+            x++;
+        }
+
         if (x <= 0)
         {
             return;

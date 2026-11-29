@@ -1,6 +1,7 @@
 ﻿using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
+using Godot;
 using Mavuika.MavuikaCode.Character;
 using Mavuika.MavuikaCode.Extensions;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -29,4 +30,11 @@ public abstract class MavuikaCard(int cost, CardType type, CardRarity rarity, Ta
     //Uses card_portraits/card_name.png as image path. These should be smaller images.
     public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
     public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
+
+    // 使用明亮版「彩焰」双色着色器染色普通/罕见/稀有卡框，保留先古卡框原貌。
+    public override Material? CreateCustomFrameMaterial =>
+        Rarity == CardRarity.Ancient ? null : UI.CaiflameCardFrame.GetMaterialFor(this);
+
+    /// <summary>当因自定义条件不可打出时，返回角色头顶气泡提示文本。</summary>
+    public virtual MegaCrit.Sts2.Core.Localization.LocString? GetCustomUnplayableDialogue() => null;
 }

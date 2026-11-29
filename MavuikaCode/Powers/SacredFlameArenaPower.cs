@@ -4,17 +4,14 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Powers;
 
 /// <summary>
-/// 圣火竞技：本回合内若既进入过夜魂加持、又退出过夜魂加持，回合结束时获得力量与格挡。
+/// 圣火竞技：本回合内若既进入过夜魂加持、又退出过夜魂加持，回合结束时获得力量。
 /// </summary>
 public class SacredFlameArenaPower : MavuikaPower
 {
-    public int BlockGain { get; set; }
-
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -36,9 +33,5 @@ public class SacredFlameArenaPower : MavuikaPower
 
         Flash();
         await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Amount, Owner, null);
-        if (BlockGain > 0)
-        {
-            await CreatureCmd.GainBlock(Owner, BlockGain, ValueProp.Move, null);
-        }
     }
 }

@@ -12,7 +12,7 @@ using Mavuika.MavuikaCode.Cards;
 namespace Mavuika.MavuikaCode.Relics;
 
 /// <summary>
-/// 焚耀千阳：战斗开始时将 1 张燃素洗入抽牌堆；每回合可使用燃素的上限改为 18 张。
+/// 焚曜千阳：战斗开始时将 1 张燃素洗入抽牌堆；每回合可使用燃素的上限改为 18 张。
 /// </summary>
 public class ThousandBlazingSuns : MavuikaRelic
 {

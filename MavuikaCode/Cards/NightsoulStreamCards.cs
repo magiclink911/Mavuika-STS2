@@ -19,7 +19,7 @@ namespace Mavuika.MavuikaCode.Cards;
 public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite)];
 
     protected override bool ShouldGlowGoldInternal => !Nightsoul.IsBlessed(Owner);
 
@@ -47,12 +47,12 @@ public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common
     }
 }
 
-/// <summary>燃素凝练：把夜魂值翻倍。</summary>
-public class PhlogistonCondense() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+/// <summary>燃素凝练：1(0) 费普通技能（消耗），将你的夜魂值翻倍。</summary>
+public class PhlogistonCondense() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -70,9 +70,17 @@ public class PhlogistonCondense() : MavuikaCard(0, CardType.Skill, CardRarity.Co
 public class BlazeAmbition() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed),
+        EnergyHoverTip
+    ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("NightsoulGain", 5m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("NightsoulGain", 5m),
+        new EnergyVar(1)
+    ];
 
     protected override void OnUpgrade() => DynamicVars["NightsoulGain"].UpgradeValueBy(5m);
 
@@ -81,22 +89,22 @@ public class BlazeAmbition() : MavuikaCard(1, CardType.Power, CardRarity.Uncommo
         var power = await PowerCmd.Apply<BlazeAmbitionPower>(
             choiceContext, Owner.Creature, 1m, Owner.Creature, this);
 
-        if (power is not null)
-        {
-            power.Fallback = DynamicVars["NightsoulGain"].IntValue;
-        }
+        power?.AddFallback(DynamicVars["NightsoulGain"].IntValue);
     }
 }
 
-/// <summary>余烬不熄：每当你退出夜魂加持时对所有敌人造成伤害；回合开始未处于夜魂加持时获得 5 点夜魂。</summary>
+/// <summary>余烬不熄：每当你熄火时对所有敌人造成伤害；回合开始未处于夜魂加持时获得 5 点夜魂。</summary>
 public class UndyingEmbers() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(8m, ValueProp.Move),
+        new DamageVar(8m, ValueProp.Unpowered),
         new DynamicVar("NightsoulGain", 5m)
     ];
 
@@ -114,12 +122,31 @@ public class BlazeAmbitionPower : MavuikaPower
 {
     public const int BurstCost = 5;
 
-    /// <summary>未处于夜魂加持时补充的夜魂值（5 或 10）。</summary>
-    public int Fallback = 5;
+    /// <summary>每次打出焚天之志记录的保底夜魂值（5 或 10），避免低级版覆盖高级版。</summary>
+    private List<int> _fallbacks = new();
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _fallbacks = new List<int>();
+    }
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("FallbackTotal", 5m),
+        new DynamicVar("MultiStack", 0m)
+    ];
+
+    public void AddFallback(int value)
+    {
+        _fallbacks.Add(value);
+        DynamicVars["FallbackTotal"].BaseValue = _fallbacks.Sum();
+        DynamicVars["MultiStack"].BaseValue = _fallbacks.Count > 1 ? 1m : 0m;
+    }
 
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
@@ -129,19 +156,25 @@ public class BlazeAmbitionPower : MavuikaPower
             return;
         }
 
-        if (Nightsoul.IsBlessed(player))
+        var list = _fallbacks.Count > 0
+            ? _fallbacks
+            : Enumerable.Repeat(5, Math.Max(1, (int)Amount)).ToList();
+
+        Flash();
+        foreach (var fb in list)
         {
-            if (Burst.CanPay(player, BurstCost))
+            if (Nightsoul.IsBlessed(player))
             {
-                Flash();
-                await Burst.Pay(player, BurstCost, this);
-                await PlayerCmd.GainEnergy(1, player);
+                if (Burst.CanPay(player, BurstCost))
+                {
+                    await Burst.Pay(player, BurstCost, this);
+                    await PlayerCmd.GainEnergy(1, player);
+                }
             }
-        }
-        else
-        {
-            Flash();
-            await Nightsoul.Gain(player, Fallback, this);
+            else
+            {
+                await Nightsoul.Gain(player, fb, this);
+            }
         }
     }
 }
@@ -173,7 +206,7 @@ public class UndyingEmbersPower : MavuikaPower
             new ThrowingPlayerChoiceContext(),
             combatState.Enemies,
             power.Amount,
-            ValueProp.Unpowered | ValueProp.Move,
+            ValueProp.Unpowered,
             player.Creature);
     }
 
@@ -199,7 +232,7 @@ public class UndyingEmbersPower : MavuikaPower
 public class RekindledFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
 
@@ -231,7 +264,13 @@ public class RekindledFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncom
             }
 
             await CardPileCmd.Add(card, PileType.Hand);
-            card.EnergyCost.SetThisTurn(0);
+            card.EnergyCost.SetThisTurnOrUntilPlayed(0);
+            card.InvokeEnergyCostChanged();
+        }
+
+        if (targets.Count > 0)
+        {
+            NightsoulDamageHandler.RefreshHandPreviews(player);
         }
     }
 }
@@ -240,7 +279,7 @@ public class RekindledFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncom
 public class SoulBurst() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

@@ -12,7 +12,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>尾焰：本回合打过驰轮车牌就更疼（查官方 CombatHistory，走 ModifyDamageAdditive）。</summary>
+/// <summary>尾焰：本回合打过驰轮车牌就更疼（使用原生 CalculatedDamageVar，保证腐化等附魔对基础与加成同步生效）。</summary>
 public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public const int BonusWhenRiding = 6;
@@ -25,26 +25,21 @@ public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, Ta
     protected override bool ShouldGlowGoldInternal =>
         CombatTracker.HasPlayedFlamestriderThisTurn(Owner, CombatState);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(16m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new CalculationBaseVar(16m),
+        new ExtraDamageVar(BonusWhenRiding),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(
+            static (card, _) => CombatTracker.HasPlayedFlamestriderThisTurn(card.Owner, card.CombatState) ? 1m : 0m)
+    ];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
-
-    public override decimal ModifyDamageAdditive(
-        Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
-    {
-        if (cardSource != this || !props.IsPoweredAttack() || Owner is null)
-        {
-            return 0m;
-        }
-
-        return CombatTracker.HasPlayedFlamestriderThisTurn(Owner, CombatState) ? BonusWhenRiding : 0m;
-    }
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
@@ -55,10 +50,15 @@ public class TailFlame() : MavuikaCard(2, CardType.Attack, CardRarity.Common, Ta
 /// <summary>要加速了：1 费，每回合前 N 次打出其它驰轮车牌给能量（打出自身不立即触发）。</summary>
 public class SpeedUp() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [.. FlamestriderHandler.TipsFor(this), EnergyHoverTip];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Times", 1m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("Times", 1m),
+        new EnergyVar(1)
+    ];
 
     protected override void OnUpgrade() => DynamicVars["Times"].UpgradeValueBy(1m);
 
@@ -74,6 +74,12 @@ public class SpeedUpPower : Powers.MavuikaPower
 {
     private int _usedThisTurn;
 
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _usedThisTurn = 0;
+    }
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -81,7 +87,7 @@ public class SpeedUpPower : Powers.MavuikaPower
     public override Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (participants.Contains(Owner))
+        if (side == CombatSide.Player && participants.Contains(Owner))
         {
             _usedThisTurn = 0;
         }
@@ -122,7 +128,7 @@ public class ScorchedEarth() : MavuikaCard(2, CardType.Power, CardRarity.Rare, T
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<ScorchedEarthPower>(
-            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+            choiceContext, Owner.Creature, Multiplier, Owner.Creature, this);
     }
 }
 
@@ -131,7 +137,7 @@ public class ScorchedEarthPower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
@@ -158,7 +164,7 @@ public class ScorchedEarthPower : Powers.MavuikaPower
         await CreatureCmd.Damage(
             choiceContext,
             combatState.Enemies,
-            missing * ScorchedEarth.Multiplier,
+            missing * Amount,
             ValueProp.Unpowered | ValueProp.Move,
             Owner);
     }

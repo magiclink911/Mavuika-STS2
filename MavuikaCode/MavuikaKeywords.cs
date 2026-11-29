@@ -29,4 +29,18 @@ public class MavuikaKeywords
     [CustomEnum(null)]
     [KeywordProperties(AutoKeywordPosition.After)]
     public static CardKeyword Flamestrider;
+
+    /// <summary>
+    /// 燃火：夜魂值由 0 变为大于 0，进入夜魂加持状态。
+    /// </summary>
+    [CustomEnum(null)]
+    [KeywordProperties(AutoKeywordPosition.None)]
+    public static CardKeyword Ignite;
+
+    /// <summary>
+    /// 熄火：夜魂值由大于 0 降为 0，退出夜魂加持状态。
+    /// </summary>
+    [CustomEnum(null)]
+    [KeywordProperties(AutoKeywordPosition.None)]
+    public static CardKeyword Extinguish;
 }

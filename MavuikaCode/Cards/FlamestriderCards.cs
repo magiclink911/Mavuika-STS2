@@ -1,10 +1,12 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
@@ -12,7 +14,13 @@ namespace Mavuika.MavuikaCode.Cards;
 /// <summary>鎶婅嫢骞插紶鐕冪礌濉炶繘鎶界墝鍫嗐€?/summary>
 public static class PhlogistonFactory
 {
-    public static async Task Push(PlayerChoiceContext ctx, Player owner, int count, bool upgraded, bool topOfDeck)
+    public static async Task Push(
+        PlayerChoiceContext ctx,
+        Player owner,
+        int count,
+        bool upgraded,
+        bool topOfDeck,
+        Player? creator = null)
     {
         if (ctx is null || count <= 0)
         {
@@ -26,6 +34,7 @@ public static class PhlogistonFactory
         }
 
         var position = topOfDeck ? CardPilePosition.Top : CardPilePosition.Random;
+        var cards = new List<CardModel>(count);
 
         for (var i = 0; i < count; i++)
         {
@@ -35,8 +44,18 @@ public static class PhlogistonFactory
                 card.UpgradeInternal();
             }
 
-            var result = await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Draw, owner, position);
-            CardCmd.PreviewCardPileAdd(result, 0.9f);
+            cards.Add(card);
+        }
+
+        var results = await CardPileCmd.AddGeneratedCardsToCombat(
+            cards, PileType.Draw, creator ?? owner, position);
+
+        if (results.Count > 0 && LocalContext.IsMe(owner))
+        {
+            var style = results.Count <= 5
+                ? CardPreviewStyle.HorizontalLayout
+                : CardPreviewStyle.MessyLayout;
+            CardCmd.PreviewCardPileAdd(results, 1.2f, style);
         }
     }
 
@@ -58,6 +77,50 @@ public static class PhlogistonFactory
             }
 
             await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
+        }
+    }
+
+    /// <summary>造若干张燃素放进弃牌堆，并播放官方卡牌飞入弃牌堆的预览动画。</summary>
+    public static async Task PushToDiscard(
+        PlayerChoiceContext ctx,
+        Player owner,
+        int count,
+        bool upgraded,
+        Player? creator = null)
+    {
+        if (ctx is null || count <= 0)
+        {
+            return;
+        }
+
+        var combat = owner.Creature.CombatState;
+        if (combat is null)
+        {
+            return;
+        }
+
+        var cards = new List<CardModel>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var card = combat.CreateCard(ModelDb.Card<Phlogiston>(), owner);
+            if (upgraded)
+            {
+                card.UpgradeInternal();
+            }
+
+            cards.Add(card);
+        }
+
+        var results = await CardPileCmd.AddGeneratedCardsToCombat(
+            cards, PileType.Discard, creator ?? owner, CardPilePosition.Bottom);
+
+        if (results.Count > 0 && LocalContext.IsMe(owner))
+        {
+            var style = results.Count <= 5
+                ? CardPreviewStyle.HorizontalLayout
+                : CardPreviewStyle.MessyLayout;
+            CardCmd.PreviewCardPileAdd(results, 1.2f, style);
+            await Cmd.Wait(0.5f);
         }
     }
 }
@@ -84,7 +147,7 @@ public class FlamestriderRush() : MavuikaCard(1, CardType.Attack, CardRarity.Com
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
@@ -102,7 +165,7 @@ public class FlamestriderRush() : MavuikaCard(1, CardType.Attack, CardRarity.Com
     }
 }
 
-/// <summary>瀹佸畞锛屼慨淇細姣忓洖鍚堝紑濮嬪線鎶界墝鍫嗗鐕冪礌銆?/summary>
+/// <summary>宁宁，修修：每回合开始往抽牌堆塞燃素。</summary>
 public class NingningXiuxiu() : MavuikaCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
@@ -110,33 +173,89 @@ public class NingningXiuxiu() : MavuikaCard(2, CardType.Power, CardRarity.Rare, 
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<NingningXiuxiuPower>(
+        var power = await PowerCmd.Apply<NingningXiuxiuPower>(
             choiceContext, Owner.Creature, 2m, Owner.Creature, this);
+        power?.AddBatch(2, IsUpgraded);
     }
 }
 
-/// <summary>瀹佸畞锛屼慨淇殑鑳藉姏鏈綋锛氬洖鍚堝紑濮嬪 Amount 寮犵噧绱犮€?/summary>
+/// <summary>宁宁，修修的能力本体：回合开始塞入对应数量的普通/升级燃素。</summary>
 public class NingningXiuxiuPower : Powers.MavuikaPower
 {
+    private int _normalCount;
+    private int _upgradedCount;
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _normalCount = 0;
+        _upgradedCount = 0;
+    }
+
     public override MegaCrit.Sts2.Core.Entities.Powers.PowerType Type =>
         MegaCrit.Sts2.Core.Entities.Powers.PowerType.Buff;
 
     public override MegaCrit.Sts2.Core.Entities.Powers.PowerStackType StackType =>
-        MegaCrit.Sts2.Core.Entities.Powers.PowerStackType.Single;
+        MegaCrit.Sts2.Core.Entities.Powers.PowerStackType.Counter;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("NormalCount", 0m),
+        new DynamicVar("UpgradedCount", 0m),
+        new DynamicVar("ShowNormalOnly", 1m),
+        new DynamicVar("ShowUpgradedOnly", 0m),
+        new DynamicVar("ShowMixed", 0m)
+    ];
+
+    public void AddBatch(int count, bool upgraded)
+    {
+        if (upgraded)
+        {
+            _upgradedCount += count;
+        }
+        else
+        {
+            _normalCount += count;
+        }
+
+        DynamicVars["NormalCount"].BaseValue = _normalCount;
+        DynamicVars["UpgradedCount"].BaseValue = _upgradedCount;
+        DynamicVars["ShowNormalOnly"].BaseValue = _upgradedCount == 0 ? 1m : 0m;
+        DynamicVars["ShowUpgradedOnly"].BaseValue = _upgradedCount > 0 && _normalCount == 0 ? 1m : 0m;
+        DynamicVars["ShowMixed"].BaseValue = _upgradedCount > 0 && _normalCount > 0 ? 1m : 0m;
+    }
 
     public override async Task AfterSideTurnStart(
         MegaCrit.Sts2.Core.Combat.CombatSide side,
         IReadOnlyList<MegaCrit.Sts2.Core.Entities.Creatures.Creature> participants,
         MegaCrit.Sts2.Core.Combat.ICombatState combatState)
     {
-        if (!participants.Contains(Owner) || Owner.Player is not { } player)
+        if (side != MegaCrit.Sts2.Core.Combat.CombatSide.Player
+            || !participants.Contains(Owner)
+            || Owner.Player is not { } player)
         {
             return;
         }
 
         Flash();
-        await PhlogistonFactory.Push(
-            new ThrowingPlayerChoiceContext(), player, (int)Amount, upgraded: false, topOfDeck: false);
+        if (_normalCount == 0 && _upgradedCount == 0)
+        {
+            await PhlogistonFactory.Push(
+                new ThrowingPlayerChoiceContext(), player, (int)Amount, upgraded: false, topOfDeck: false);
+            return;
+        }
+
+        if (_normalCount > 0)
+        {
+            await PhlogistonFactory.Push(
+                new ThrowingPlayerChoiceContext(), player, _normalCount, upgraded: false, topOfDeck: false);
+        }
+
+        if (_upgradedCount > 0)
+        {
+            await PhlogistonFactory.Push(
+                new ThrowingPlayerChoiceContext(), player, _upgradedCount, upgraded: true, topOfDeck: false);
+        }
     }
 }
 

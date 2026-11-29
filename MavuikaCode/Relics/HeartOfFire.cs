@@ -1,35 +1,20 @@
-using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Relics;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using Mavuika.MavuikaCode.Powers;
 using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace Mavuika.MavuikaCode.Relics;
 
 /// <summary>
-/// 神之心·火：战斗开始时获得 10 点夜魂值；己方回合结束时失去 5 点夜魂值。
-/// 「人之名」会把这次消耗减掉若干点。
+/// 神之心·火：战斗开始时获得 10 点夜魂值。
+/// （夜魂上限、增伤与回合结束 -5 衰减由夜魂常驻机制统一管理。）
 /// </summary>
 public class HeartOfFire : MavuikaRelic
 {
     public const int StartGain = 10;
-    public const int DecayPerTurn = 5;
 
     public override RelicRarity Rarity => RelicRarity.Starter;
 
     public override async Task BeforeCombatStart()
     {
         await SecondaryResourceCmd.Gain(Owner, MainFile.Nightsoul.Id, StartGain, this);
-    }
-
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side != CombatSide.Player)
-        {
-            return;
-        }
-
-        await Nightsoul.Decay(Owner, DecayPerTurn, this);
     }
 }

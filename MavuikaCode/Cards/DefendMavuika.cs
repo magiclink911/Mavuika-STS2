@@ -14,6 +14,8 @@ public class DefendMavuika() : MavuikaCard(1, CardType.Skill, CardRarity.Basic, 
 {
     public const int BlessedBonus = 2;
 
+    public override bool GainsBlock => true;
+
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>

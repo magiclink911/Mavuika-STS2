@@ -5,16 +5,19 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
 /// <summary>古名解放：放一张燃素入手，本回合每打一张驰轮车牌获得临时力量。</summary>
-public class AncientNameRelease() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
+public class AncientNameRelease() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded), HoverTipFactory.FromPower<StrengthPower>()];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("StrengthPerCard", 2m)];
@@ -25,21 +28,47 @@ public class AncientNameRelease() : MavuikaCard(1, CardType.Skill, CardRarity.Co
     {
         await PhlogistonFactory.PushToHand(choiceContext, Owner, 1, IsUpgraded);
 
-        await PowerCmd.Apply<AncientNameReleasePower>(
+        if (Owner.Creature.GetPower<AncientNameReleasePower>() is { } existing && existing.Amount > 0)
+        {
+            await existing.GrantForFlamestriderAsync(choiceContext, Owner.Creature, this);
+        }
+
+        var power = await PowerCmd.Apply<AncientNameReleasePower>(
             choiceContext, Owner.Creature, DynamicVars["StrengthPerCard"].BaseValue, Owner.Creature, this);
+
+        power?.IgnoreSelfOnce(this);
     }
 }
 
 /// <summary>古名解放的临时能力：每次打驰轮车牌给临时力量，回合结束消失。</summary>
 public class AncientNameReleasePower : Powers.MavuikaPower
 {
+    private HashSet<CardModel> _ignoredCards = new();
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _ignoredCards = new HashSet<CardModel>();
+    }
+
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    /// <summary>避免古名解放打出当次在 AfterCardPlayed 中重复触发自己刚刚挂上的层数。</summary>
+    public void IgnoreSelfOnce(CardModel card) => _ignoredCards.Add(card);
+
+    /// <summary>授予与当前层数等量的临时力量并闪烁能力图标。</summary>
+    public async Task GrantForFlamestriderAsync(
+        PlayerChoiceContext choiceContext, Creature target, CardModel? cardSource = null)
+    {
+        Flash();
+        await ObsidianMightPower.Grant(choiceContext, target, Amount, target, cardSource);
+    }
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (cardPlay.Card is AncientNameRelease)
+        if (_ignoredCards.Remove(cardPlay.Card))
         {
             return;
         }
@@ -54,9 +83,7 @@ public class AncientNameReleasePower : Powers.MavuikaPower
             return;
         }
 
-        Flash();
-        await PowerCmd.Apply<ObsidianMightPower>(
-            choiceContext, player.Creature, Amount, player.Creature, null);
+        await GrantForFlamestriderAsync(choiceContext, player.Creature);
     }
 
     public override async Task AfterSideTurnEnd(
@@ -75,7 +102,10 @@ public class StrifeFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    [
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite),
+        HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish)
+    ];
 
     protected override bool ShouldGlowGoldInternal =>
         CombatTracker.HasEnteredAndExitedBlessedThisTurn(Owner, CombatState);
@@ -106,6 +136,8 @@ public class StrifeFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
 /// <summary>余烬求生：自伤换格挡，打完回到手中。</summary>
 public class EmberSurvival() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(6m, ValueProp.Move),
@@ -129,6 +161,8 @@ public class EmberSurvival() : MavuikaCard(0, CardType.Skill, CardRarity.Common,
 /// <summary>黑曜鼓动：本回合失去过生命才能生效。</summary>
 public class ObsidianPulse() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(12m, ValueProp.Move),
@@ -143,6 +177,15 @@ public class ObsidianPulse() : MavuikaCard(1, CardType.Attack, CardRarity.Uncomm
 
     protected override bool ShouldGlowGoldInternal =>
         CombatTracker.HasLostHpThisTurn(Owner, CombatState);
+
+    protected override bool IsPlayable =>
+        CombatTracker.HasLostHpThisTurn(Owner, CombatState);
+
+    public override bool ShouldPlay(CardModel card, AutoPlayType _) =>
+        card != this || IsPlayable;
+
+    public override LocString? GetCustomUnplayableDialogue() =>
+        IsPlayable ? null : new LocString("cards", "MAVUIKA-OBSIDIAN_PULSE.unplayableDialogue");
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

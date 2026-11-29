@@ -1,16 +1,17 @@
 {
   "MAVUIKA-MAVUIKA.title": "玛薇卡",
   "MAVUIKA-MAVUIKA.titleObject": "玛薇卡",
-  "MAVUIKA-MAVUIKA.description": "原神玛薇卡测试版by苦花",
+  "MAVUIKA-MAVUIKA.description": "「基扬戈兹」的玛薇卡，纳塔人当之无愧的领袖。肩负「最强战士」之名，她尊重一切或强大或弱小的生命，一视同仁。",
   "MAVUIKA-MAVUIKA.pronounObject": "她",
   "MAVUIKA-MAVUIKA.possessiveAdjective": "她的",
   "MAVUIKA-MAVUIKA.pronounPossessive": "她的",
   "MAVUIKA-MAVUIKA.pronounSubject": "她",
-  "MAVUIKA-MAVUIKA.goldMonologue": "金子买不到火。",
+  "MAVUIKA-MAVUIKA.goldMonologue": "[sine]也许这些可以买来胜利……[/sine]",
   "MAVUIKA-MAVUIKA.eventDeathPrevention": "一团火挡下了这一击。",
-  "MAVUIKA-MAVUIKA.aromaPrinciple": "焚尽一切的意志。",
+  "MAVUIKA-MAVUIKA.aromaPrinciple": "[sine][red]焚尽一切的意志。[/red][/sine]",
   "MAVUIKA-MAVUIKA.cardsModifierTitle": "玛薇卡的卡牌",
-  "MAVUIKA-MAVUIKA.cardsModifierDescription": "来自玛薇卡卡池的卡牌。",
-  "MAVUIKA-MAVUIKA.banter.alive.endTurnPing": "该烧起来了。",
-  "MAVUIKA-MAVUIKA.banter.dead.endTurnPing": "……火还没灭。"
+  "MAVUIKA-MAVUIKA.cardsModifierDescription": "玛薇卡的卡牌现在会出现在奖励和商店中。",
+  "MAVUIKA-MAVUIKA.banter.alive.endTurnPing": "要加速了。",
+  "MAVUIKA-MAVUIKA.banter.dead.endTurnPing": "传说……终结了……",
+  "MAVUIKA-MAVUIKA.bestiaryQuote": "我还没战胜过它。"
 }

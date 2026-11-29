@@ -12,6 +12,8 @@ namespace Mavuika.MavuikaCode.Cards;
 /// <summary>蹲防：获得格挡；若未处于夜魂加持，获得 5 点夜魂并额外获得格挡。</summary>
 public class CrouchGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 

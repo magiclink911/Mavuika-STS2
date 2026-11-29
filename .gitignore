@@ -15,3 +15,6 @@ ref/
 design/~$*
 *.pdb
 publish/content/
+design/preview/
+__pycache__/
+*.[pP][sS][dD]
