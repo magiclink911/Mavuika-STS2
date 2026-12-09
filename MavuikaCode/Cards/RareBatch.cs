@@ -16,18 +16,19 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>圣火相传：从抽牌堆里挑牌，本回合降费。</summary>
+/// <summary>圣火相传：从抽牌堆里挑牌，本回合降费（带驰轮车词条）。</summary>
 public class SacredFlameLegacy() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [EnergyHoverTip];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [.. FlamestriderHandler.TipsFor(this), EnergyHoverTip];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CardsVar(1),
         new EnergyVar(1)
     ];
-
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -45,68 +46,17 @@ public class SacredFlameLegacy() : MavuikaCard(1, CardType.Skill, CardRarity.Unc
 
         foreach (var card in picked.ToList())
         {
+            if (IsUpgraded && !card.IsUpgraded && card.IsUpgradable)
+            {
+                CardCmd.Upgrade(card);
+            }
+
             await CardPileCmd.Add(card, PileType.Hand);
             card.EnergyCost.AddThisTurnOrUntilPlayed(-1, reduceOnly: true);
             card.InvokeEnergyCostChanged();
         }
 
         NightsoulDamageHandler.RefreshHandPreviews(Owner);
-    }
-}
-
-/// <summary>毫无破绽：格挡，本回合打过攻击牌或处于夜魂加持时获得额外格挡（走官方 ModifyBlockAdditive 与 CombatHistory）。</summary>
-public class FlawlessGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
-{
-    public const int BlessedBonus = 3;
-
-    public override bool GainsBlock => true;
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new BlockVar(8m, ValueProp.Move),
-        new DynamicVar("Extra", 4m),
-        CombatTracker.BlessedFlagVar(),
-        ModCardVars.Computed("Attacked", static ctx =>
-            ctx.IsCardInCombat && CombatTracker.HasPlayedAttackThisTurn(ctx.Player, ctx.CombatState) ? 1m : 0m)
-    ];
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Block.UpgradeValueBy(3m);
-        DynamicVars["Extra"].UpgradeValueBy(1m);
-    }
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
-
-    protected override bool ShouldGlowGoldInternal =>
-        Nightsoul.IsBlessed(Owner) || CombatTracker.HasPlayedAttackThisTurn(Owner, CombatState);
-
-    public override decimal ModifyBlockAdditive(
-        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
-    {
-        if (cardSource != this || Owner is null || target != Owner.Creature)
-        {
-            return 0m;
-        }
-
-        var bonus = 0m;
-        if (CombatTracker.HasPlayedAttackThisTurn(Owner, CombatState))
-        {
-            bonus += DynamicVars["Extra"].BaseValue;
-        }
-
-        if (Nightsoul.IsBlessed(Owner))
-        {
-            bonus += BlessedBonus;
-        }
-
-        return bonus;
-    }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
     }
 }
 
@@ -336,71 +286,20 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
     }
 }
 
-/// <summary>燧石突刺：两段伤害（吃力量与易伤），对格挡造成双倍伤害；若本回合退出过夜魂加持额外打一次。</summary>
-public class FlintStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
-{
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish)];
-
-    protected override bool ShouldGlowGoldInternal =>
-        CombatTracker.HasExitedBlessedThisTurn(Owner, CombatState);
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
-
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-
-        var hits = CombatTracker.HasExitedBlessedThisTurn(Owner, CombatState) ? 3 : 2;
-        var amount = DynamicVars.Damage.BaseValue;
-
-        for (var i = 0; i < hits; i++)
-        {
-            var target = cardPlay.Target;
-            if (target.IsDead)
-            {
-                break;
-            }
-
-            var command = await DamageCmd.Attack(amount)
-                .FromCard(this, cardPlay)
-                .Targeting(target)
-                .WithHitFx("vfx/vfx_attack_slash")
-                .Execute(choiceContext);
-
-            var blocked = command.Results.SelectMany(r => r).Sum(r => r.BlockedDamage);
-            if (blocked > 0 && !target.IsDead)
-            {
-                var extraBlock = Math.Min(target.Block, blocked);
-                if (extraBlock > 0)
-                {
-                    await CreatureCmd.LoseBlock(choiceContext, target, extraBlock, Owner.Creature);
-                }
-
-                var overflowHp = Math.Floor((blocked - extraBlock) / 2m);
-                if (overflowHp > 0 && !target.IsDead)
-                {
-                    await CreatureCmd.Damage(
-                        choiceContext, target, overflowHp,
-                        ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
-                }
-            }
-        }
-    }
-}
-
 /// <summary>黑曜秘典：每当你退出夜魂加持时，将 1 张「燃素」洗入抽牌堆（升级固有）。</summary>
 public class ObsidianTome() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish), HoverTipFactory.FromCard<Phlogiston>(false)];
-
-    protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        if (IsUpgraded)
+        {
+            await PowerCmd.Apply<UpgradedObsidianTomePower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+            return;
+        }
+
         await PowerCmd.Apply<ObsidianTomePower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
     }
 }
@@ -414,13 +313,28 @@ public class ObsidianTomePower : Powers.MavuikaPower
 
     public static async Task OnExitedBlessed(Player player)
     {
-        if (player.Creature.GetPower<ObsidianTomePower>() is not { } power || power.Amount <= 0)
+        var context = new ThrowingPlayerChoiceContext();
+        if (player.Creature.GetPower<ObsidianTomePower>() is { Amount: > 0 } normal)
         {
-            return;
+            normal.Flash();
+            await PhlogistonFactory.Push(context, player, normal.Amount, upgraded: false, topOfDeck: false);
         }
 
-        power.Flash();
-        await PhlogistonFactory.Push(
-            new ThrowingPlayerChoiceContext(), player, (int)power.Amount, upgraded: false, topOfDeck: false);
+        if (player.Creature.GetPower<UpgradedObsidianTomePower>() is { Amount: > 0 } upgraded)
+        {
+            await upgraded.Generate(context, player);
+        }
+    }
+}
+
+public class UpgradedObsidianTomePower : Powers.MavuikaPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    public Task Generate(PlayerChoiceContext context, Player player)
+    {
+        Flash();
+        return PhlogistonFactory.Push(context, player, Amount, upgraded: true, topOfDeck: false);
     }
 }

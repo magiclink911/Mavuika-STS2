@@ -8,27 +8,27 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 
 SRC_DIR = Path(r"E:\桃乐丝1\projects\Mavuika\design\定版卡图")
 DST_DIR = Path(r"E:\桃乐丝1\projects\Mavuika\Mavuika\images\card_portraits")
-PREVIEW_PROJECT = Path(r"E:\桃乐丝1\projects\Mavuika\design\preview\ingame_tone_compare_v1.png")
+PREVIEW_PROJECT = Path(r"E:\桃乐丝1\projects\Mavuika\design\preview\ingame_tone_compare_v2.png")
 PREVIEW_BRAIN = Path(
-    r"C:\Users\admin\.gemini\antigravity\brain\3afee6d5-f948-491c-9874-a7bbeb569c64\ingame_tone_compare_v1.png"
+    r"C:\Users\admin\.gemini\antigravity\brain\af041300-3562-4d89-8db9-81d95f6e2a12\ingame_tone_compare_v2.png"
 )
 
-# 常规卡面调色参数（压低背景与霓虹明度/饱和度，保留线稿与脸部清晰对比）
+# 常规卡面调色参数（2026-12-05 按苦花主人意见提亮：轻度收暗保留鲜亮观感与线条层次）
 STD_PRESET = {
-    "gamma": 1.18,
-    "brightness": 0.88,
-    "saturation": 0.80,
-    "contrast": 1.05,
-    "vignette": 0.14,
+    "gamma": 1.06,
+    "brightness": 0.95,
+    "saturation": 0.90,
+    "contrast": 1.03,
+    "vignette": 0.08,
 }
 
-# 先古暗夜竖版调色参数（轻度收暗，避免深蓝夜空死黑）
+# 先古暗夜竖版调色参数（2026-12-05 同步提亮，保留夜空细节与圣辉层次）
 ANCIENT_PRESET = {
-    "gamma": 1.08,
-    "brightness": 0.92,
-    "saturation": 0.86,
-    "contrast": 1.03,
-    "vignette": 0.06,
+    "gamma": 1.03,
+    "brightness": 0.97,
+    "saturation": 0.93,
+    "contrast": 1.02,
+    "vignette": 0.04,
 }
 
 
@@ -122,7 +122,8 @@ def main() -> None:
     print("MASTER_HASH_VERIFIED_UNTOUCHED")
 
     # 生成 2 列 × 3 组的前后对比预览图
-    cols, rows = 2, 3
+    cols = 2
+    rows = math.ceil(len(pairs) / cols)
     cell_w, cell_h = 880, 360
     sheet = Image.new("RGB", (cols * cell_w + 40, rows * cell_h + 60), (22, 18, 20))
     draw = ImageDraw.Draw(sheet)
@@ -150,6 +151,7 @@ def main() -> None:
         sheet.paste(toned_fit, (tx, ty))
 
     sheet.save(PREVIEW_PROJECT)
+    PREVIEW_BRAIN.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(PREVIEW_PROJECT, PREVIEW_BRAIN)
     print("PREVIEW_SAVED:", PREVIEW_PROJECT)
 

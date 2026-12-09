@@ -30,6 +30,7 @@ public partial class MainFile : Node
         // 让 RitsuLib 能发现本程序集里的注解注册。
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
         Cards.StrongestNameHandler.Initialize();
+        Cards.BlazingReckoningHandler.Initialize();
 
         var registry = RitsuLibFramework.GetSecondaryResourceRegistry(ModId);
         Nightsoul = registry.Register("nightsoul", new SecondaryResourceDefinition(

@@ -1,6 +1,6 @@
 # 玛薇卡（Mavuika）Mod 项目协同手册（爱丽丝 / 乐佩 / 阿洛娜 / 桃乐丝共用）
 
-> **当前已发布基线**：`v0.1.7`（`2026-11-28`，适用《杀戮尖塔 2》`0.111.x`）  
+> **当前已发布基线**：`v0.2.01`（`2026-12-09`，适用《杀戮尖塔 2》`0.111.x`）  
 > **最新变更记录**：开工前请先看 `CHANGELOG.md` 顶部与 `git log -n 5` / `git status`。
 
 ---
@@ -34,6 +34,7 @@
    - **临时 0 费防无限**：一律使用 `SetThisTurnOrUntilPlayed(0)`，严禁 `SetThisTurn(0)`。
    - **固定数值格挡/伤害（不吃脆弱/敏捷/力量）**：传 `ValueProp.Unpowered`（不用 `ValueProp.Move`）。
    - **能力状态栏能量图标**：`smartDescription` 中凡使用 `:energyIcons()` 的变量，在 `CanonicalVars` 里必须声明为 `EnergyVar`（不能用普通 `DynamicVar`，否则 `EnergyIconsFormatter` 抛错回退原模板字符串）。
+   - **`PowerVar<T>` 模板键名带 `Power` 后缀**：`new PowerVar<VulnerablePower>(3m)` 在 `DynamicVarSet` 中的键名是 `VulnerablePower`（不是 `Vulnerable`），同理 `WeakPower` / `StrengthPower` / `DexterityPower` 等在 `cards.json` 中必须写 `{VulnerablePower:diff()}` 等完整类型名；新增或改动任何 `cards.json` 文案后，必须核对 `{占位符}` 与 `CanonicalVars` 实际键名一致。
    - **联机随机数与状态克隆**：战斗内随机一律走 `player.RunState.Rng`（不用 `Random.Shared`）；带自定义字段的 `PowerModel` 必须覆写 `AfterCloned()` 重置状态。
    - **跨战斗持久化与胜利回调**：跨战斗持久状态用 BaseLib `SavedSpireField<Player, T>`（并在 `MainFile.Initialize()` 初始化注册）；`Player.AfterCombatEnd()` 会在 `Hook.AfterCombatVictory` 之前清空玩家身上的 `PowerModel`，战后胜利发奖逻辑必须挂在 `CustomSingletonModel(HookType.Combat)` 上（参考 `BraveBatch.cs` 中的 `StrongestNameHandler`）。
    - **占位图日志**：`MavuikaCode\Extensions\StringExtensions.cs` 已去噪并统一为 Godot 正斜杠 `/`，不要重新加回缺图刷屏日志。
@@ -42,12 +43,17 @@
 
 ## 三、卡图美术与调色铁律
 
-- **本地出图铁律**：所有生图/卡图制作一律优先使用本机 RTX 5090 D ComfyUI（`E:\AI\ComfyUI_windows_portable`，`http://127.0.0.1:8188`），详情与画风母版见 `design\玛薇卡卡图生产交接单.md`。
-- **定版原件与统一压暗调色入库**：
+- **本地出图铁律**：所有生图/卡图制作一律优先使用本机 RTX 5090 D ComfyUI（`E:\AI\ComfyUI_windows_portable`，`http://127.0.0.1:8188`），完整工艺与 8 条防踩坑铁律见 `design\玛薇卡卡图生产交接单.md`（2026-12-05 定版）。
+- **核心防坑速查（2026-12-05 更新，旧写法废止）**：
+  - **黄金底方**：`MOSS-Base` + `Munji 0.95` + `timestep 0.35` + `steps=36, cfg=3.5` + `cute confident anime face` + 明快三元素七圣召唤留白底色（不降 Munji、不抬 `cfg` 到 `3.8+`）。
+  - **零墨镜 / 全指黑手套**：正面严禁出现 `sunglasses` 任何字眼（改写 `bare unobstructed anime face, bare forehead` 并在负面封死墨镜），手套一律全指哑光黑皮（严禁 `fingerless`）。
+  - **无武器三轴区分构图**：人物牌一律放弃实体大剑（避免单喂武器抢脸或 4:3 框强塞长剑切碎腰腿），靠 **「主几何图形（大圆/大横条/大斜墙/大放射）＋ 差异化主色调 ＋ 稳态多机位景别」** 拉开小图一秒辨识度；交付前必做 **全景骨架一票否决＋2× 手部核查**，定版前用 **5px 定心＋官方 `solo_13` 金心暗红环太阳瞳＋瞳心泛洪零溢出遮罩＋严格眼内 `0.20` 轻融**（`35_...\eyes_official.py`，零花纹反转、零溢出睫毛、零斜视）。
+  - **纯场景能力牌**：核心图腾收在中央 ~65% 圆框安全区内，小图接触表叠加圆框裁切参考线。
+- **定版原件与统一提亮调色入库**：
   - 定版卡图原件存放在 `design\定版卡图\`（**严禁直接修改原件**）。
   - 每次入库游戏目录必须运行统一无损调色脚本：
     `C:\Users\admin\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe "E:\桃乐丝1\projects\Mavuika\design\scripts\import_portraits_to_game.py"`
-    该脚本会自动对常规牌/先古牌做温和压暗降饱和后写入 `Mavuika\images\card_portraits\` 与 `big\`，再跑 `dotnet build ... --no-restore` 打包进 `Mavuika.pck`。
+    该脚本按 2026-12-05 新版提亮清透档（常规 `gamma=1.06/亮度0.95/饱和0.90`；先古 `gamma=1.03/亮度0.97/饱和0.93`）无损写入 `Mavuika\images\card_portraits\` 与 `big\`，再跑 `dotnet build ... --no-restore` 打包进 `Mavuika.pck`。
 
 ---
 

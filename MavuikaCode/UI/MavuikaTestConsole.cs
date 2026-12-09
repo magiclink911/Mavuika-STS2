@@ -1147,7 +1147,7 @@ public partial class MavuikaTestConsole : CanvasLayer
         sb.AppendLine($"Character: {player.Character.GetType().Name}");
         sb.AppendLine($"Act: {run?.CurrentActIndex ?? -1} | TotalFloor: {run?.TotalFloor ?? 0}");
         sb.AppendLine($"HP: {player.Creature.CurrentHp}/{player.Creature.MaxHp} | Gold: {player.Gold}");
-        sb.AppendLine($"RunTotalHpLost: {Cards.BlazingReckoning.TotalHpLostInRun(player)}");
+        sb.AppendLine($"RunCombatSelfDamage: {Cards.BlazingReckoning.TotalSelfDamageInRun(player)}");
         sb.AppendLine($"Relics ({player.Relics.Count}): {string.Join(", ", player.Relics.Select(r => r.Id.Entry))}");
         sb.AppendLine($"Deck ({player.Deck.Cards.Count}): {string.Join(", ", player.Deck.Cards.Select(c => $"{c.Title}{(c.Enchantment is not null ? $"[{c.Enchantment.Id.Entry}]" : "")}"))}");
 
@@ -1283,7 +1283,7 @@ public partial class MavuikaTestConsole : CanvasLayer
         var inCombat = CombatManager.Instance.IsInProgress;
         var ns = inCombat ? $"{Nightsoul.Get(player)}/{Nightsoul.GetMax(player)}" : "-";
         var energy = inCombat ? $"{player.PlayerCombatState?.Energy ?? 0}" : "-";
-        _debugInfoLabel.Text = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局累计失血 {Cards.BlazingReckoning.TotalHpLostInRun(player)} | 夜魂 {ns} | 能量 {energy}";
+        _debugInfoLabel.Text = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局累计自伤 {Cards.BlazingReckoning.TotalSelfDamageInRun(player)} | 夜魂 {ns} | 能量 {energy}";
     }
 
     private bool TryGetCombatPlayer(out Player player)

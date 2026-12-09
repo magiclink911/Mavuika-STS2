@@ -19,68 +19,6 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>强硬奋战：手上有状态牌就打得特别疼。</summary>
-public class StubbornStruggle() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
-{
-    public const int BlessedPain = 4;
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
-
-    private static bool HasStatusInHand(Player? player) =>
-        player is not null && PileType.Hand.GetPile(player).Cards.Any(c => c.Type == CardType.Status);
-
-    protected override bool ShouldGlowGoldInternal =>
-        HasStatusInHand(Owner) || Nightsoul.IsBlessed(Owner);
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(9m, ValueProp.Move),
-        new DamageVar("Smash", 36m, ValueProp.Move),
-        new ExtraDamageVar(BlessedPain),
-        ModCardVars.ComputedDamage(
-            "LiveDamage",
-            static ctx =>
-            {
-                var baseDmg = ctx.GetCardBaseValueOrDefault("Damage");
-                if (!ctx.IsCardInCombat || ctx.Player is null)
-                {
-                    return baseDmg;
-                }
-
-                var raw = HasStatusInHand(ctx.Player) ? ctx.GetCardBaseValueOrDefault("Smash") : baseDmg;
-                return raw + (Nightsoul.IsBlessed(ctx.Player) ? BlessedPain : 0m);
-            },
-            baseValue: 9m),
-        ModCardVars.Computed("HasStatus", static ctx =>
-            ctx.IsCardInCombat && HasStatusInHand(ctx.Player) ? 1m : 0m),
-        CombatTracker.BlessedFlagVar()
-    ];
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(3m);
-        DynamicVars["Smash"].UpgradeValueBy(4m);
-        DynamicVars["LiveDamage"].UpgradeValueBy(3m);
-    }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-
-        var amount = (HasStatusInHand(Owner) ? DynamicVars["Smash"].BaseValue : DynamicVars.Damage.BaseValue)
-                     + (Nightsoul.IsBlessed(Owner) ? BlessedPain : 0m);
-
-        await DamageCmd.Attack(amount)
-            .FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
-    }
-}
-
-
-
 /// <summary>不稳定燃烧：0 费失去 2 点生命，回复 1 点生命，抽 2(3) 张牌。</summary>
 public class UnstableBurning() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
@@ -198,139 +136,65 @@ public class ScorchingSoul() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, 
     }
 }
 
-/// <summary>最强之名：1 费固有稀有能力，在战斗开始 2(3) 回合内获胜则本局永久获得 2 点力量。</summary>
-public class StrongestName() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+/// <summary>最强之名：1 费稀有攻击牌（消耗），造成 6(8) 点伤害；斩杀非随从敌人时，本局游戏永久获得 1 点力量。</summary>
+public class StrongestName() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
     public override bool CanBeGeneratedInCombat => false;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Innate];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromPower<StrengthPower>()];
-
-    protected override bool ShouldGlowGoldInternal
-    {
-        get
-        {
-            if (Owner is null || CombatState is null)
-            {
-                return false;
-            }
-
-            var turnLimit = DynamicVars["TurnLimit"].IntValue;
-            var currentTurn = StrongestNameHandler.GetCurrentTurn(Owner, CombatState);
-            return currentTurn <= turnLimit
-                && !StrongestNameHandler.HasActiveChallenge(CombatState, Owner, turnLimit);
-        }
-    }
+    [
+        HoverTipFactory.Static(StaticHoverTip.Fatal),
+        HoverTipFactory.FromPower<StrengthPower>()
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("TurnLimit", 2m),
-        new DynamicVar("StrengthGain", 2m),
+        new DamageVar(6m, ValueProp.Move),
+        new DynamicVar("StrengthGain", 1m),
         ModCardVars.Computed("EarnedStrength", static ctx => StrongestNameHandler.GetPermanentStrength(ctx.Player)),
         ModCardVars.Computed("HasEarned", static ctx => StrongestNameHandler.GetPermanentStrength(ctx.Player) > 0 ? 1m : 0m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars["TurnLimit"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var turnLimit = DynamicVars["TurnLimit"].IntValue;
-        var strengthGain = DynamicVars["StrengthGain"].IntValue;
-        var currentTurn = StrongestNameHandler.GetCurrentTurn(Owner, CombatState);
-        if (currentTurn > turnLimit)
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        var shouldTriggerFatal = cardPlay.Target.Powers.All(p => p.ShouldOwnerDeathTriggerFatal());
+        var attackCommand = await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+
+        if (shouldTriggerFatal
+            && attackCommand.Results.SelectMany(r => r).Any(r => r.WasTargetKilled))
         {
-            return;
-        }
+            var gain = DynamicVars["StrengthGain"].IntValue;
+            StrongestNameHandler.AddPermanentStrength(Owner, gain);
+            if (!CombatManager.Instance.IsOverOrEnding && !Owner.Creature.IsDead)
+            {
+                await PowerCmd.Apply<StrengthPower>(
+                    choiceContext, Owner.Creature, gain, Owner.Creature, this);
+            }
 
-        StrongestNameHandler.RegisterChallenge(CombatState, Owner, turnLimit, strengthGain);
-        var power = await PowerCmd.Apply<StrongestNamePower>(
-            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
-        power?.RegisterChallenge(turnLimit, strengthGain);
-    }
-}
-
-/// <summary>最强之名状态栏展示：超过限定回合时自动移除。</summary>
-public class StrongestNamePower : Powers.MavuikaPower
-{
-    private bool _configured;
-    private int _turnLimit = 2;
-    private int _strengthGain = 2;
-
-    protected override void AfterCloned()
-    {
-        base.AfterCloned();
-        _configured = false;
-        _turnLimit = 2;
-        _strengthGain = 2;
-    }
-
-    public override PowerType Type => PowerType.Buff;
-
-    public override PowerStackType StackType => PowerStackType.Single;
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromPower<StrengthPower>()];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DynamicVar("TurnLimit", 2m),
-        new DynamicVar("StrengthGain", 2m)
-    ];
-
-    public void RegisterChallenge(int turnLimit, int strengthGain)
-    {
-        if (!_configured)
-        {
-            _configured = true;
-            _turnLimit = turnLimit;
-            _strengthGain = strengthGain;
-        }
-        else
-        {
-            _turnLimit = Math.Max(_turnLimit, turnLimit);
-            _strengthGain = Math.Max(_strengthGain, strengthGain);
-        }
-
-        DynamicVars["TurnLimit"].BaseValue = _turnLimit;
-        DynamicVars["StrengthGain"].BaseValue = _strengthGain;
-        InvokeDisplayAmountChanged();
-    }
-
-    public override async Task AfterSideTurnStart(
-        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side == CombatSide.Player
-            && participants.Contains(Owner)
-            && StrongestNameHandler.GetCurrentTurn(Owner.Player, combatState) > _turnLimit)
-        {
-            await PowerCmd.Remove(this);
+            NightsoulDamageHandler.RefreshHandPreviews(Owner);
         }
     }
 }
 
-/// <summary>最强之名持久力量控制器：挂在 Player 上跨战斗、跨读档保存，在战后判定胜负并在第 1 回合赋予力量。</summary>
+/// <summary>最强之名持久力量控制器：挂在 Player 上跨战斗、跨读档保存，并在每场战斗第 1 回合赋予已获得的永久力量。</summary>
 public class StrongestNameHandler() : CustomSingletonModel(HookType.Combat)
 {
-    private sealed class ChallengeState
-    {
-        public int TurnLimit;
-        public int StrengthGain;
-        public int? FinalTurn;
-        public bool Granted;
-    }
-
     private static readonly SavedSpireField<Player, int> PermanentStrengthField =
         new(() => 0, "MavuikaPermanentStrength");
 
     private static readonly ConditionalWeakTable<ICombatState, HashSet<ulong>> AppliedInCombat = new();
-    private static readonly ConditionalWeakTable<ICombatState, Dictionary<ulong, ChallengeState>> ActiveChallenges = new();
 
     public static void Initialize() => _ = PermanentStrengthField;
-
-    public static int GetCurrentTurn(Player? player, ICombatState? combatState) =>
-        player?.PlayerCombatState?.TurnNumber ?? combatState?.RoundNumber ?? 1;
 
     public static int GetPermanentStrength(Player? player) =>
         player is null ? 0 : Math.Max(0, PermanentStrengthField.Get(player));
@@ -343,73 +207,6 @@ public class StrongestNameHandler() : CustomSingletonModel(HookType.Combat)
         }
 
         PermanentStrengthField.Set(player, GetPermanentStrength(player) + delta);
-    }
-
-    public static bool HasActiveChallenge(ICombatState? combatState, Player player, int minTurnLimit) =>
-        combatState is not null
-        && ActiveChallenges.TryGetValue(combatState, out var map)
-        && map.TryGetValue(player.NetId, out var state)
-        && state.TurnLimit >= minTurnLimit;
-
-    public static void RegisterChallenge(ICombatState? combatState, Player player, int turnLimit, int strengthGain)
-    {
-        if (combatState is null)
-        {
-            return;
-        }
-
-        var map = ActiveChallenges.GetOrCreateValue(combatState);
-        if (!map.TryGetValue(player.NetId, out var state))
-        {
-            state = new ChallengeState
-            {
-                TurnLimit = turnLimit,
-                StrengthGain = strengthGain
-            };
-            map[player.NetId] = state;
-        }
-        else
-        {
-            state.TurnLimit = Math.Max(state.TurnLimit, turnLimit);
-            state.StrengthGain = Math.Max(state.StrengthGain, strengthGain);
-        }
-    }
-
-    public override Task AfterCombatEnd(CombatRoom room)
-    {
-        if (ActiveChallenges.TryGetValue(room.CombatState, out var map))
-        {
-            foreach (var player in room.CombatState.Players)
-            {
-                if (map.TryGetValue(player.NetId, out var state))
-                {
-                    state.FinalTurn = GetCurrentTurn(player, room.CombatState);
-                }
-            }
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task AfterCombatVictory(CombatRoom room)
-    {
-        if (ActiveChallenges.TryGetValue(room.CombatState, out var map))
-        {
-            foreach (var player in room.CombatState.Players)
-            {
-                if (map.TryGetValue(player.NetId, out var state) && !state.Granted)
-                {
-                    var finalTurn = state.FinalTurn ?? room.CombatState.RoundNumber;
-                    if (finalTurn <= state.TurnLimit)
-                    {
-                        state.Granted = true;
-                        AddPermanentStrength(player, state.StrengthGain);
-                    }
-                }
-            }
-        }
-
-        return Task.CompletedTask;
     }
 
     public override async Task BeforeSideTurnStart(

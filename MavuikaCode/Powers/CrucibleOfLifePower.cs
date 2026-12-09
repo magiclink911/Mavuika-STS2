@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -10,7 +9,6 @@ namespace Mavuika.MavuikaCode.Powers;
 
 /// <summary>
 /// 死生之炉：攻击牌的费用变为 0，但手动打出时失去等同于其当前有效费用的生命（直接扣血，不吃格挡）。
-/// 每次消耗夜魂值时，恢复 Amount 点生命。
 /// </summary>
 public class CrucibleOfLifePower : MavuikaPower
 {
@@ -26,7 +24,7 @@ public class CrucibleOfLifePower : MavuikaPower
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
 
     /// <summary>获取攻击牌在死生之炉置零之前的真实耗能（供卡面提示与扣血共用）。</summary>
     public static int GetEffectiveHpCost(CardModel card)
@@ -95,29 +93,5 @@ public class CrucibleOfLifePower : MavuikaPower
             hpCost,
             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,
             Owner);
-    }
-
-    /// <summary>消耗夜魂值之后的回血。由 Burst 统一调用。</summary>
-    public static async Task OnNightsoulSpent(Player player, int spent)
-    {
-        if (spent <= 0)
-        {
-            return;
-        }
-
-        if (player.Creature.GetPower<CrucibleOfLifePower>() is not { } power)
-        {
-            return;
-        }
-
-        // 每次迸发只恢复一次，不按消耗的点数乘算。
-        var heal = (int)power.Amount;
-        if (heal <= 0)
-        {
-            return;
-        }
-
-        power.Flash();
-        await CreatureCmd.Heal(player.Creature, heal);
     }
 }

@@ -8,14 +8,14 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>织命重击：2 费造成 12 点伤害，迸发 5 点夜魂改为造成 20 点伤害（升级后数值提升 1/3 为 16/27）。</summary>
+/// <summary>织命重击：2 费造成 12 点伤害，迸发 5 点夜魂改为造成 20 点伤害（升级后为 16/24）。</summary>
 public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
     public const int BurstCost = 5;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
 
-    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) >= BurstCost;
+    protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -44,7 +44,7 @@ public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Bas
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
-        DynamicVars["BurstDamage"].UpgradeValueBy(7m);
+        DynamicVars["BurstDamage"].UpgradeValueBy(4m);
         DynamicVars["LiveDamage"].UpgradeValueBy(4m);
     }
 

@@ -119,16 +119,6 @@ public class FlamestriderHandler() : CustomSingletonModel(HookType.Combat)
             return true;
         }
 
-        // 炎花：本回合进入或退出过夜魂加持时费用变 0。
-        if (card is Cards.FlameBlossom blossom
-            && blossom.Owner is { } blossomOwner
-            && CombatTracker.HasTransitionedBlessedThisTurn(blossomOwner, blossom.CombatState)
-            && originalCost != 0m)
-        {
-            modifiedCost = 0m;
-            return true;
-        }
-
         // 燃尽：本场战斗每失去一次生命，费用 -1。
         if (card is Cards.BurnOut burnOut
             && burnOut.Owner is { } burnOutOwner

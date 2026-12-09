@@ -39,7 +39,7 @@ public static class Nightsoul
         }
     }
 
-    /// <summary>神之心·火回合结束自然扣减：不触发迸发回血，但如果掉回 0 照常触发退出夜魂加持。</summary>
+    /// <summary>神之心·火回合结束自然扣减：如果掉回 0 照常触发退出夜魂加持。</summary>
     public static async Task Decay(Player player, int amount, AbstractModel? source = null)
     {
         if (amount <= 0)
@@ -68,6 +68,7 @@ public static class Nightsoul
     {
         var combat = player.Creature.CombatState;
         CombatTracker.RecordEnterBlessed(player, combat);
+        Cards.FlameBlossom.OnTransitioned(player);
         await Powers.NameOfHumanityPower.OnEnteredBlessed(player);
         await Cards.MoltenFlamePower.OnTransitioned(player);
         await Cards.GatheringSparkPower.OnTransitioned(player);
@@ -79,6 +80,7 @@ public static class Nightsoul
     {
         var combat = player.Creature.CombatState;
         CombatTracker.RecordExitBlessed(player, combat);
+        Cards.FlameBlossom.OnTransitioned(player);
         await Powers.NameOfHumanityPower.OnExitedBlessed(player);
         await Cards.UndyingEmbersPower.OnExitedBlessed(player);
         await Cards.MoltenFlamePower.OnTransitioned(player);
@@ -121,7 +123,6 @@ public static class Burst
 
         await SecondaryResourceCmd.Lose(player, MainFile.Nightsoul.Id, spend, source);
         var after = Nightsoul.Get(player);
-        await Powers.CrucibleOfLifePower.OnNightsoulSpent(player, spend);
         await Cards.NightWardenPower.OnNightsoulTouched(player);
         if (before > 0 && after == 0)
         {

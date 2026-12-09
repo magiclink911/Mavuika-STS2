@@ -111,24 +111,22 @@ public class PrairieFire() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, Ta
     }
 }
 
-/// <summary>死境：回复生命（半血以下大幅提升），夜魂加持再多回 3 点，消耗。</summary>
+/// <summary>死境：回复 5(6) 点生命（半血以下改为 10(12) 点），夜魂加持时获得等同于实际回复量的格挡，消耗。</summary>
 public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override bool CanBeGeneratedInCombat => false;
+
+    public override bool GainsBlock => true;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    public const int BlessedBonus = 3;
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HealVar(4m),
-        new DynamicVar("LowHeal", 8m),
-        ModCardVars.Computed("BlessedHeal", static ctx => ctx.GetCardBaseValueOrDefault("Heal") + BlessedBonus, baseValue: 7m),
-        ModCardVars.Computed("BlessedLowHeal", static ctx => ctx.GetCardBaseValueOrDefault("LowHeal") + BlessedBonus, baseValue: 11m),
+        new HealVar(5m),
+        new DynamicVar("LowHeal", 10m),
         CombatTracker.BlessedFlagVar()
     ];
 
@@ -144,9 +142,16 @@ public class DeathsThreshold() : MavuikaCard(1, CardType.Skill, CardRarity.Uncom
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var baseHeal = IsLowHp ? DynamicVars["LowHeal"].BaseValue : DynamicVars.Heal.BaseValue;
-        var amount = baseHeal + (Nightsoul.IsBlessed(Owner) ? BlessedBonus : 0m);
+        var wasLowHp = IsLowHp;
+        var targetHeal = wasLowHp ? DynamicVars["LowHeal"].BaseValue : DynamicVars.Heal.BaseValue;
+        var hpBefore = Owner.Creature.CurrentHp;
 
-        await CreatureCmd.Heal(Owner.Creature, amount);
+        await CreatureCmd.Heal(Owner.Creature, targetHeal);
+
+        var actualHealed = Math.Max(0m, Owner.Creature.CurrentHp - hpBefore);
+        if (Nightsoul.IsBlessed(Owner) && actualHealed > 0m)
+        {
+            await CreatureCmd.GainBlock(Owner.Creature, actualHealed, ValueProp.Unpowered, cardPlay);
+        }
     }
 }

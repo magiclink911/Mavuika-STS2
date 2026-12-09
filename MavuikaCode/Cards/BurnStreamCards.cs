@@ -164,7 +164,7 @@ public class SelfImmolation() : MavuikaCard(1, CardType.Power, CardRarity.Uncomm
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HpLossVar(3m),
+        new HpLossVar(2m),
         new EnergyVar(1)
     ];
 
@@ -205,7 +205,7 @@ public class SelfImmolationPower : MavuikaPower
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("HpLossTotal", 3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("HpLossTotal", 2m)];
 
     public void AddHpLoss(int hpLoss)
     {
@@ -222,7 +222,7 @@ public class SelfImmolationPower : MavuikaPower
         }
 
         var stacks = Math.Max(1, (int)Amount);
-        var hpLoss = _totalHpLoss > 0 ? _totalHpLoss : 3 * stacks;
+        var hpLoss = _totalHpLoss > 0 ? _totalHpLoss : 2 * stacks;
 
         Flash();
 

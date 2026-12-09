@@ -104,11 +104,11 @@ public class UndyingEmbers() : MavuikaCard(1, CardType.Power, CardRarity.Uncommo
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(8m, ValueProp.Unpowered),
+        new DamageVar(6m, ValueProp.Unpowered),
         new DynamicVar("NightsoulGain", 5m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
