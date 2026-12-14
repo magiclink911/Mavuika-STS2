@@ -477,11 +477,11 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         var openFolderBtn = new Button
         {
-            Text = "打开日志文件夹",
+            Text = "复制日志路径",
             FocusMode = Control.FocusModeEnum.None,
         };
         StyleButton(openFolderBtn);
-        openFolderBtn.Pressed += OpenLogsFolder;
+        openFolderBtn.Pressed += CopyLogsFolderPath;
         actionRow.AddChild(openFolderBtn);
 
         var copyErrBtn = new Button
@@ -495,15 +495,15 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         var openDesktopBtn = new Button
         {
-            Text = "打开桌面",
+            Text = "复制桌面路径",
             FocusMode = Control.FocusModeEnum.None,
         };
         StyleButton(openDesktopBtn);
         openDesktopBtn.Pressed += () =>
         {
             var desktop = System.Environment.GetFolderPath(System.Environment.SpecialFolder.DesktopDirectory);
-            OS.ShellOpen(desktop);
-            SetStatus($"已打开桌面：{desktop}");
+            DisplayServer.ClipboardSet(desktop);
+            SetStatus($"已复制桌面路径到剪贴板：{desktop}");
         };
         actionRow.AddChild(openDesktopBtn);
 
@@ -1182,12 +1182,12 @@ public partial class MavuikaTestConsole : CanvasLayer
         return sb.ToString();
     }
 
-    private void OpenLogsFolder()
+    private void CopyLogsFolderPath()
     {
         var dir = GetLogsDirectory();
         Directory.CreateDirectory(dir);
-        OS.ShellOpen(dir);
-        SetStatus($"已打开日志文件夹：{dir}");
+        DisplayServer.ClipboardSet(dir);
+        SetStatus($"已复制日志目录路径到剪贴板：{dir}");
     }
 
     private void CopyLatestErrors()
