@@ -1,0 +1,1899 @@
+{
+  "version": "2.0-KeylightAA-HighFPS",
+  "scale": 0.7,
+  "webp_quality": 90,
+  "animations": {
+    "idle_normal": {
+      "slot": "Idle",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 342,
+      "canvas_height": 482,
+      "pivot_x": 177.273,
+      "pivot_y": 477.313,
+      "idle_reference_height": 476.0,
+      "loop": true,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_28.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_29.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_30.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_31.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_32.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_33.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_34.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_35.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_36.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_37.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_38.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_39.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_40.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_41.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_42.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_43.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_44.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_45.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_46.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_47.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_48.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_49.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_50.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_51.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_52.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_53.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_54.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_55.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_56.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_57.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_58.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_59.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_60.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_61.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_62.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_63.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_64.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_65.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_66.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_67.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_68.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_69.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_70.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_71.webp",
+          "duration_ms": 32
+        }
+      ]
+    },
+    "idle_blessed": {
+      "slot": "Idle",
+      "state": "blessed",
+      "variant": "primary",
+      "canvas_width": 347,
+      "canvas_height": 485,
+      "pivot_x": 181.601,
+      "pivot_y": 479.254,
+      "idle_reference_height": 476.0,
+      "loop": true,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_28.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_29.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_30.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_31.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_32.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_33.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_34.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_35.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_36.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_37.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_38.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_39.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_40.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_41.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_42.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_43.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_44.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_45.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_46.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_47.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_48.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_49.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_50.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_51.webp",
+          "duration_ms": 34
+        }
+      ]
+    },
+    "attack_normal_punch": {
+      "slot": "Attack",
+      "state": "normal",
+      "variant": "random_A",
+      "canvas_width": 736,
+      "canvas_height": 545,
+      "pivot_x": 173.839,
+      "pivot_y": 538.948,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "attack_blessed_punch": {
+      "slot": "Attack",
+      "state": "blessed",
+      "variant": "random_A",
+      "canvas_width": 1137,
+      "canvas_height": 593,
+      "pivot_x": 472.877,
+      "pivot_y": 581.364,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "attack_normal_kick": {
+      "slot": "Attack",
+      "state": "normal",
+      "variant": "random_B",
+      "canvas_width": 969,
+      "canvas_height": 584,
+      "pivot_x": 292.219,
+      "pivot_y": 579.028,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "attack_blessed_kick": {
+      "slot": "Attack",
+      "state": "blessed",
+      "variant": "random_B",
+      "canvas_width": 1172,
+      "canvas_height": 659,
+      "pivot_x": 494.851,
+      "pivot_y": 580.913,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "heavy_attack_normal_uppercut": {
+      "slot": "HeavyAttack",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 581,
+      "canvas_height": 587,
+      "pivot_x": 232.358,
+      "pivot_y": 572.507,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 38
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "heavy_attack_blessed_uppercut": {
+      "slot": "HeavyAttack",
+      "state": "blessed",
+      "variant": "primary",
+      "canvas_width": 1105,
+      "canvas_height": 636,
+      "pivot_x": 436.342,
+      "pivot_y": 558.428,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 38
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 36
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 26
+        }
+      ]
+    },
+    "cast_normal": {
+      "slot": "Cast",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 625,
+      "canvas_height": 628,
+      "pivot_x": 299.433,
+      "pivot_y": 581.359,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_28.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_29.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_30.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_31.webp",
+          "duration_ms": 24
+        }
+      ]
+    },
+    "cast_blessed": {
+      "slot": "Cast",
+      "state": "blessed",
+      "variant": "primary",
+      "canvas_width": 853,
+      "canvas_height": 621,
+      "pivot_x": 420.776,
+      "pivot_y": 581.36,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 22
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_28.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_29.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_30.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_31.webp",
+          "duration_ms": 24
+        }
+      ]
+    },
+    "hit_normal": {
+      "slot": "Hit",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 360,
+      "canvas_height": 483,
+      "pivot_x": 173.865,
+      "pivot_y": 477.526,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        }
+      ]
+    },
+    "hit_blessed": {
+      "slot": "Hit",
+      "state": "blessed",
+      "variant": "primary",
+      "canvas_width": 363,
+      "canvas_height": 483,
+      "pivot_x": 169.685,
+      "pivot_y": 477.526,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 20
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 24
+        }
+      ]
+    },
+    "dead_normal": {
+      "slot": "Dead",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 374,
+      "canvas_height": 500,
+      "pivot_x": 164.707,
+      "pivot_y": 471.611,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": true,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 24
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 32
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 32
+        }
+      ]
+    },
+    "revive_normal": {
+      "slot": "Revive",
+      "state": "normal",
+      "variant": "primary",
+      "canvas_width": 405,
+      "canvas_height": 557,
+      "pivot_x": 159.891,
+      "pivot_y": 539.576,
+      "idle_reference_height": 476.0,
+      "loop": false,
+      "hold_last_frame": false,
+      "frames": [
+        {
+          "file": "frame_01.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_02.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_03.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_04.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_05.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_06.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_07.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_08.webp",
+          "duration_ms": 34
+        },
+        {
+          "file": "frame_09.webp",
+          "duration_ms": 30
+        },
+        {
+          "file": "frame_10.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_11.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_12.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_13.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_14.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_15.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_16.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_17.webp",
+          "duration_ms": 28
+        },
+        {
+          "file": "frame_18.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_19.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_20.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_21.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_22.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_23.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_24.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_25.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_26.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_27.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_28.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_29.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_30.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_31.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_32.webp",
+          "duration_ms": 26
+        },
+        {
+          "file": "frame_33.webp",
+          "duration_ms": 26
+        }
+      ]
+    }
+  }
+}

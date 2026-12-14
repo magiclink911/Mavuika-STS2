@@ -39,23 +39,35 @@ public class ObsidianMight() : MavuikaCard(0, CardType.Skill, CardRarity.Common,
 }
 
 /// <summary>本回合临时力量追踪：立刻赋予力量，回合结束时自动扣除等量力量并移除自身。</summary>
-public class ObsidianMightPower : Powers.MavuikaPower
+public class ObsidianMightPower : Powers.MavuikaPower, ITemporaryPower
 {
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    /// <summary>授予本回合临时力量，并记录回合末需要扣除的层数。</summary>
+    public AbstractModel OriginModel => ModelDb.Card<ObsidianMight>();
+
+    public PowerModel InternallyAppliedPower => ModelDb.Power<StrengthPower>();
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromPower<StrengthPower>()];
+
+    /// <summary>授予本回合临时力量，并按实际生效的力量增量记录回合末需要扣除的层数。</summary>
     public static async Task Grant(
         PlayerChoiceContext choiceContext, Creature target, decimal amount, Creature? applier, CardModel? cardSource)
     {
-        if (amount <= 0m)
+        if (amount <= 0m || target.IsDead)
         {
             return;
         }
 
+        var before = target.GetPowerAmount<StrengthPower>();
         await PowerCmd.Apply<StrengthPower>(choiceContext, target, amount, applier, cardSource);
-        await PowerCmd.Apply<ObsidianMightPower>(choiceContext, target, amount, applier, cardSource, silent: true);
+        var actualGain = target.GetPowerAmount<StrengthPower>() - before;
+        if (actualGain > 0 && target.IsAlive)
+        {
+            await PowerCmd.Apply<ObsidianMightPower>(choiceContext, target, actualGain, applier, cardSource, silent: true);
+        }
     }
 
     public override async Task AfterSideTurnEnd(
@@ -76,9 +88,12 @@ public class ObsidianMightPower : Powers.MavuikaPower
     }
 }
 
-/// <summary>双生之火：打两段，夜魂加持时多打一段。</summary>
+/// <summary>双生之火：1 费普通攻击，造成两次 7(8) 点伤害；夜魂加持时每次伤害 +1（8(9) × 2）。</summary>
 public class TwinFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
+    public const int BlessedBonus = 1;
+    public const int HitCount = 2;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
@@ -86,20 +101,21 @@ public class TwinFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(6m, ValueProp.Move),
+        new CalculationBaseVar(7m),
+        new ExtraDamageVar(BlessedBonus),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(
+            static (card, _) => Nightsoul.IsBlessed(card.Owner) ? 1m : 0m),
         CombatTracker.BlessedFlagVar()
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var hits = Nightsoul.IsBlessed(Owner) ? 3 : 2;
-
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .WithHitCount(hits)
+        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+            .WithHitCount(HitCount)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")

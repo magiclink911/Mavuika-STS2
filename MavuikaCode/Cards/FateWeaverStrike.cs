@@ -13,7 +13,8 @@ public class FateWeaverStrike() : MavuikaCard(2, CardType.Attack, CardRarity.Bas
 {
     public const int BurstCost = 5;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 

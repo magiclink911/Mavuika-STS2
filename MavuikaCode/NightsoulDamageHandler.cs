@@ -91,6 +91,23 @@ public class NightsoulDamageHandler() : CustomSingletonModel(HookType.Combat)
         return nightsoul > 0 ? 1m + nightsoul * perNightsoul : 1m;
     }
 
+    /// <summary>夜魂数量变化后即时刷新本地玩家手牌预览；若变化者持有「领袖的觉悟」，也同步刷新本地队友手牌预览。</summary>
+    public static void RefreshHandPreviewsForCombat(Player? changedPlayer, ICombatState? combatState)
+    {
+        RefreshHandPreviews(changedPlayer);
+        if (changedPlayer is null || combatState is null)
+        {
+            return;
+        }
+
+        if (LocalContext.GetMe(combatState) is { } localPlayer
+            && localPlayer != changedPlayer
+            && changedPlayer.Creature.GetPower<Cards.LeaderAwakeningPower>() is not null)
+        {
+            RefreshHandPreviews(localPlayer);
+        }
+    }
+
     /// <summary>夜魂数量变化后即时刷新本地玩家手牌中的伤害预览数字。</summary>
     public static void RefreshHandPreviews(Player? player)
     {

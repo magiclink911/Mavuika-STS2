@@ -237,7 +237,7 @@ public static class CombatTracker
 
             if (context.Delta != 0)
             {
-                NightsoulDamageHandler.RefreshHandPreviews(context.Player);
+                NightsoulDamageHandler.RefreshHandPreviewsForCombat(context.Player, context.CombatState);
             }
 
             return Task.CompletedTask;

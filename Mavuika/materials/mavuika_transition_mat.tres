@@ -1,0 +1,39 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://Mavuika/images/ui/transitions/mavuika_transition.png" id="1_mvtr"]
+
+[sub_resource type="Shader" id="Shader_mavuika_flame_wipe"]
+code = "shader_type canvas_item;
+
+uniform sampler2D transitionTex;
+uniform float threshold : hint_range(0,1);
+
+void fragment() {
+    float falloff = 1.0 - texture(transitionTex, UV).r;
+    float remap = mix(-0.1, 1.1, threshold);
+    float dist = remap - falloff;
+
+    // Anti-aliased crisp wipe mask
+    float mask = smoothstep(-0.005, 0.005, dist);
+
+    // Fade burning edge completely to 0 at both extremes (pure invisible at 0.0, pure black at 1.0)
+    float active = smoothstep(0.0, 0.07, threshold) * smoothstep(1.0, 0.88, threshold);
+
+    // 3-stop Mavuika cel-shaded solar flame rim along the advancing frontier
+    float outerRim = smoothstep(0.115, 0.0, dist) * mask * active;
+    float midGold  = smoothstep(0.052, 0.0, dist) * mask * active;
+    float hotCore  = smoothstep(0.018, 0.0, dist) * mask * active;
+
+    vec3 flameCol = mix(COLOR.rgb, vec3(0.92, 0.20, 0.04), outerRim);
+    flameCol = mix(flameCol, vec3(1.00, 0.68, 0.14), midGold);
+    flameCol = mix(flameCol, vec3(1.00, 0.96, 0.78), hotCore);
+
+    COLOR = vec4(mix(COLOR.rgb, flameCol, outerRim), mask);
+}
+"
+
+[resource]
+resource_local_to_scene = true
+shader = SubResource("Shader_mavuika_flame_wipe")
+shader_parameter/threshold = 0.0
+shader_parameter/transitionTex = ExtResource("1_mvtr")

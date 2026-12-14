@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """玛薇卡卡图 · 游戏内无损压暗调色导入脚本（严禁改动 design\\定版卡图 原件）"""
+import functools
 import hashlib
 import math
 import shutil
@@ -40,6 +41,7 @@ def build_gamma_lut(gamma: float) -> list[int]:
     return [min(255, max(0, int(round(((i / 255.0) ** gamma) * 255.0)))) for i in range(256)]
 
 
+@functools.lru_cache(maxsize=16)
 def make_vignette_mask(size: tuple[int, int], strength: float) -> Image.Image:
     w, h = size
     cx, cy = w * 0.5, h * 0.5

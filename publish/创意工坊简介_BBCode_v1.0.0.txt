@@ -1,0 +1,89 @@
+[h1]🔥 玛薇卡（Mavuika）——《原神》同人角色模组 / Genshin Impact Character Mod[/h1]
+
+[quote]「基扬戈兹」的玛薇卡，纳塔人当之无愧的领袖。肩负「最强战士」之名，携不熄烈阳与驰轮车驰骋高塔。
+[i]Mavuika of "Kiongozi", the Pyro Archon of Natlan. Bearing the Name of the Strongest, she rides the Flamestrider into the Spire.[/i][/quote]
+
+本模组为《杀戮尖塔 2》（Slay the Spire 2）添加来自《原神》纳塔的火神——[b]玛薇卡（Mavuika）[/b]作为完整可玩角色，配备 [b]105 张全新卡牌、3 件专属遗物、全套 105/105 精绘卡图、双形态高帧战斗动画、动态选人壁纸、专属音效、全 9 位先古对话、联机支持与完整中英双语本地化[/b]。
+
+---
+
+[h2]⚠️ 必装前置模组 / Required Dependencies[/h2]
+[list]
+[*] [b]BaseLib[/b]（≥ 3.4.8）：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127]Steam Workshop[/url]
+[*] [b]STS2-RitsuLib[/b]（≥ 0.6.14）：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295]Steam Workshop[/url]
+[/list]
+[i]适配游戏版本 / Game Version: 0.111.x ｜ 语言支持 / Languages: 简体中文 & English（自动跟随游戏语言切换）[/i]
+
+---
+
+[h2]☀️ 角色核心机制：夜魂值[/h2]
+[list]
+[*] [b]初始面板[/b]：99 最大生命｜初始遗物[b]「神之心·火」[/b]｜初始牌组：4 打击 + 4 防御 + 解放 + 织命重击
+[*] [b]夜魂值[/b]：战斗内独立资源，基础上限 80 点。每 1 点夜魂使攻击伤害提高 1%；回合结束时失去 5 点。
+[*] [b]夜魂加持 / 燃火 / 熄火[/b]：拥有夜魂时处于[b]夜魂加持[/b]；夜魂由 0 变为正数触发[b]燃火[/b]，降为 0 触发[b]熄火[/b]。
+[*] [b]迸发[/b]：消耗指定数值或全部夜魂，释放高额爆发与强力特效。
+[/list]
+
+---
+
+[h2]🃏 四大构筑流派（105 张全量卡池）[/h2]
+[list]
+[*] [b]夜魂燃熄流[/b]：反复进出夜魂加持触发燃火与熄火联动，蓄魂一击或高频连段横扫战场。
+[*] [b]驰轮车 · 燃素流[/b]：打出「驰轮车」牌降低手牌高费驰轮车耗能，配合 0 费衍生牌「燃素」过牌、充能、叠甲与爆速连招。
+[*] [b]炙魂自伤流[/b]：以血换力、以伤养战，越战越勇，配合高风险高回报的自伤爆发与回复手段撕裂强敌。
+[*] [b]纳塔六部族巡礼[/b]：通过「归火圣夜巡礼」逐一见证纳塔六大部族，集齐六部族后唤醒终极奖励[b]「众志成城」[/b]！
+[*] [b]先古牌 & 联机模式[/b]：包含 2 张专属先古牌（[b]称名之刻[/b]、[b]夜主的授记[/b]）与 5 张联机专属协同卡牌（仅多人模式出现，支持队友共享夜魂条彩蛋）。
+[/list]
+
+---
+
+[h2]✨ 正式版全套视听配置[/h2]
+[list]
+[*] [b]105 / 105 张全精绘卡图[/b]：单人与联机卡池 100% 覆盖，零占位图。
+[*] [b]3 件专属遗物 + 32 个能力图腾图标[/b]：神之心·火、燃烧的神之心·火、焚曜千阳，外加玛薇卡专属「美味饼干」彩蛋。
+[*] [b]14 套双形态战斗动画[/b]：常规与夜魂加持双形态待机、拳脚普攻、升龙重击、施法、受击、倒地及《还魂诗》复活起身。
+[*] [b]动态选人壁纸 & 火焰转场[/b]：1080p 海风无缝循环动态背景、驰轮疾焰斜扫转场、彩焰出牌拖尾、旋转太阳能量球与暖金彩焰卡框。
+[*] [b]专属角色音效 & 联机手势[/b]：选人引擎轰鸣、攻击、施法、阵亡 4 组专属音效，及 4 套联机互动手臂贴图。
+[*] [b]完整虚构层与中英双语[/b]：全部 9 位先古神明专属互动对话、事件选项与海玻璃彩蛋，中英全量 414 条文本完整覆盖。
+[/list]
+
+---
+
+[h2]🛠️ Bug 反馈与隐藏调试台[/h2]
+如果游玩过程中遇到任何异常或 Bug，游戏中任意界面按 [b]F9[/b] 即可呼出内置调试台（平时默认完全隐藏，零遮挡），点击[b]「日志工具」→「一键打包日志到桌面」[/b]，将生成的日志压缩包发给作者即可快速定位修复！
+作者：苦花（Nigahana）｜ 反馈 QQ：1933630912
+
+---
+
+[h1]🌐 English Overview[/h1]
+Adds [b]Mavuika[/b], the Pyro Archon of Natlan from [i]Genshin Impact[/i], as a fully playable character in [i]Slay the Spire 2[/i] with complete [b]English & Simplified Chinese[/b] localization!
+
+[h2]Core Features[/h2]
+[list]
+[*] [b]Nightsoul Mechanic[/b]: Unique combat resource (base max 80). Each Nightsoul increases Attack damage by +1% and decays by 5 at the end of turn, powering [b]Nightsoul's Blessing[/b], [b]Ignite[/b], [b]Extinguish[/b], and [b]Burst[/b] synergies.
+[*] [b]105 Custom Cards across 4 Archetypes[/b]: Nightsoul Ignite/Extinguish, Flamestrider & Phlogiston combos, Self-Damage Burn, and the Natlan Six-Tribe Pilgrimage (witness all 6 tribes to awaken [b]United Front[/b]) — plus 2 Ancient cards and 5 Co-op Multiplayer cards.
+[*] [b]3 Character Relics & 32 Custom Power Icons[/b]: Gnosis: Pyro, Blazing Gnosis: Pyro, A Thousand Blazing Suns, plus Mavuika's custom Yummy Cookie easter egg.
+[*] [b]Complete Presentation[/b]: 105/105 custom card illustrations, 14 dual-form combat animations, animated 1080p character select background, custom flame transition & card trails, 4 custom SFX sets, 4 co-op hand gestures, and full custom dialogue for all 9 Ancients.
+[*] [b]Built-in Bug Report Tool (Hidden by Default)[/b]: Press [b]F9[/b] anytime to toggle the debug & log-export console.
+[/list]
+
+[h2]📜 Disclaimer / 免责声明[/h2]
+本模组为免费非官方同人二创作品，不用于任何商业用途，与米哈游（HoYoverse）及 Mega Crit 官方均无关联。「玛薇卡」「原神」相关名称与设定版权归米哈游所有。
+[i]This is a free, unofficial fan-made mod by Nigahana. Not affiliated with HoYoverse or Mega Crit. Mavuika and Genshin Impact are trademarks of HoYoverse.[/i]
+
+================================================================================
+附：ModUploader.exe 推荐 workspace.json 参考配置（上传前核对 tags 与 dependencies）
+================================================================================
+{
+  "tags": [
+    "Characters",
+    "Cards",
+    "Relics",
+    "schinese",
+    "English"
+  ],
+  "dependencies": [
+    3737335127,
+    3747602295
+  ]
+}

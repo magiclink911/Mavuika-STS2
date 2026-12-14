@@ -22,11 +22,11 @@ public class BurningSky() : MavuikaCard(2, CardType.Attack, CardRarity.Uncommon,
     public const int MaxBursts = 4;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move),
+        new DamageVar(9m, ValueProp.Move),
         ModCardVars.Computed(
             "CalculatedHits",
             static ctx =>

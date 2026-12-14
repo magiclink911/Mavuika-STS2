@@ -10,9 +10,14 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>还魂诗：本场第一次致死时改为回复三分之一生命。</summary>
+/// <summary>还魂诗：若你死亡，复活并将生命回复至最大生命的三分之一（向上取整），触发一次后移除（升级获得固有）。</summary>
 public class ResurrectionPoem() : MavuikaCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    /// <summary>不让随机生成效果在战斗中刷出额外复活。</summary>
+    public override bool CanBeGeneratedInCombat => false;
+
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<ResurrectionPoemPower>(
@@ -54,8 +59,13 @@ public class ResurrectionPoemPower : Powers.MavuikaPower
 
         _used = true;
         Flash();
-        var heal = Math.Max(1m, Math.Ceiling(Owner.MaxHp / 3m));
-        await CreatureCmd.Heal(Owner, heal);
+        await CreatureCmd.TriggerAnim(Owner, "Revive", 0f);
+        var targetHp = Math.Max(1m, Math.Ceiling(Owner.MaxHp / 3m));
+        var heal = Math.Max(0m, targetHp - Owner.CurrentHp);
+        if (heal > 0m)
+        {
+            await CreatureCmd.Heal(Owner, heal);
+        }
         await PowerCmd.Remove(this);
     }
 }
@@ -134,6 +144,6 @@ public class ShatterDespairPower : Powers.MavuikaPower
 
         _doomed = false;
         await PowerCmd.Remove(this);
-        await CreatureCmd.Kill(Owner, force: true);
+        await CreatureCmd.Kill(Owner, force: false);
     }
 }

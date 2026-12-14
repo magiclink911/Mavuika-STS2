@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玛薇卡 Mod v0.2.04 交互式平衡看板</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tab-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .th-sort { cursor: pointer; user-select: none; }
+    .th-sort:hover { background-color: var(--accent); }
+    .row-hover:hover { background-color: var(--accent); }
+    .bar-pos { background-color: var(--success); }
+    .bar-neg { background-color: var(--error); }
+    .bar-mid { background-color: var(--warning); }
+    .bar-chart1 { background-color: var(--chart-1); }
+    .bar-chart2 { background-color: var(--chart-2); }
+    .bar-chart3 { background-color: var(--chart-3); }
+    .bar-chart4 { background-color: var(--chart-4); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">玛薇卡 Mod v0.2.04 交互式平衡看板</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">M1 独立 C# 引擎 · 15,040 局</span>
+            <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--success)] font-medium">Gate-1~3 全部通过</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            基线：STS2 v0.111.1 单人 A0 · 真实 48 层地图/商店/药水/先古 · 含全 84 张牌面效果与升级数值 · 正常玩家（偶发微误判 + 每战 1 次 SL）
+          </p>
+        </div>
+        <button id="btn-jump-glossary" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 font-medium shrink-0">
+          ? 一秒看懂 Δ通关 / pp / ESS
+        </button>
+      </div>
+
+      <!-- Top KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">原版铁甲 A0 校准尺 (SL=1)</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-xl font-bold tabular-nums">28.7%</span>
+            <span class="text-xs text-[var(--muted-foreground)]">±2.8pp</span>
+          </div>
+          <div class="text-xs text-[var(--success)]">达标区间 20–50% · 无SL 19.6%</div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">玛薇卡 v0.2.04 通关率 (SL=1)</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-xl font-bold tabular-nums text-[var(--warning)]">83.1%</span>
+            <span class="text-xs text-[var(--muted-foreground)]">±1.6pp</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">较铁甲 +54.4pp · 无SL 71.4%</div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">四大流派领跑 & 翻身</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-base font-bold tabular-nums">熄燃 90.8%</span>
+            <span class="text-xs text-[var(--success)]">驰轮车 81.6%</span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">驰轮车占比由 4.1% → 32.3%</div>
+        </div>
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">重点单卡体检速览</div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-base font-bold tabular-nums">最强之名 +3.77力</span>
+          </div>
+          <div class="text-xs text-[var(--error)]">偏弱警戒：焚身 / 塞燃素 4 件套</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pt-1 pb-0.5" role="tablist">
+        <button data-tab="cards" class="tab-btn tab-active text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-[var(--border)] transition">
+          全 84 张单卡交互表
+        </button>
+        <button data-tab="paired" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] transition">
+          18 卡配对反事实 (Take vs Skip)
+        </button>
+        <button data-tab="macro" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] transition">
+          全局校准 · 流派 · 三项消融
+        </button>
+        <button data-tab="glossary" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] transition">
+          大白话术语词典 (Δ通关等)
+        </button>
+      </nav>
+    </header>
+
+    <!-- Live Column Term Tooltip Banner (hidden until user clicks any "?" button) -->
+    <div id="term-banner" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-3.5 flex items-start justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="term-banner-title" class="text-sm font-bold text-[var(--primary)]"></span>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">大白话解读</span>
+        </div>
+        <p id="term-banner-body" class="text-xs leading-relaxed text-[var(--foreground)]"></p>
+        <p id="term-banner-example" class="text-xs text-[var(--muted-foreground)]"></p>
+      </div>
+      <button id="term-banner-close" class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0">收起</button>
+    </div>
+
+    <!-- ==================== TAB 1: ALL 84 CARDS ==================== -->
+    <section id="tab-cards" class="space-y-3">
+      <!-- Filter Controls Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+        <!-- Row 1: Search + Mobile Toggle + Export -->
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="search-input" type="text" placeholder="搜索卡名、效果或数值（如：焚身、燃素、迸发、易伤、格挡、回血）..."
+            class="flex-1 min-w-[200px] text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <button id="toggle-more-filters" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            筛选选项
+          </button>
+          <button id="btn-reset" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            重置
+          </button>
+          <button id="btn-export-csv" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+            导出 CSV
+          </button>
+        </div>
+
+        <!-- Preset Pills (scrollable on mobile) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5">
+          <button data-preset="all" class="preset-pill pill-active text-xs px-2.5 py-1 rounded-full border border-[var(--border)]">全部 (84)</button>
+          <button data-preset="strong" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">强正向 & 正向</button>
+          <button data-preset="weak" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">疑似偏弱 & 偏弱</button>
+          <button data-preset="reworked" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">v0.2.04 重点重做</button>
+          <button data-preset="vehicle" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">驰轮车词条 (15)</button>
+          <button data-preset="paired" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">有配对实验 (18)</button>
+          <button data-preset="lowess" class="preset-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">数据不足 (ESS&lt;35)</button>
+        </div>
+
+        <!-- Secondary Filters (collapsible on narrow screens) -->
+        <div id="more-filters" class="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              稀有度
+              <select id="filter-rarity" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+                <option value="ALL">全部</option>
+                <option value="C">普通 (20)</option>
+                <option value="U">罕见 (34)</option>
+                <option value="R">稀有 (30)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              类型
+              <select id="filter-type" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+                <option value="ALL">全部</option>
+                <option value="A">攻击</option>
+                <option value="S">技能</option>
+                <option value="P">能力</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              费用
+              <select id="filter-cost" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+                <option value="ALL">全部</option>
+                <option value="0">0 费</option>
+                <option value="1">1 费</option>
+                <option value="2">2 费</option>
+                <option value="3+">3 费及以上</option>
+                <option value="X">X 费</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--foreground)] cursor-pointer select-none">
+              <input id="toggle-desc" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>表格显示效果说明</span>
+            </label>
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              <span>最低有效样本 ESS:</span>
+              <input id="filter-ess" type="range" min="0" max="500" step="10" value="0" class="w-28 accent-[var(--primary)]" />
+              <span id="filter-ess-val" class="font-mono tabular-nums text-[var(--foreground)] w-8">0</span>
+            </label>
+          </div>
+          <div id="table-count" class="text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- Compare Tray (visible when >= 1 card checked) -->
+      <div id="compare-tray" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold">已勾选并排对比（最多 4 张）</span>
+          <button id="btn-clear-compare" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">清空对比</button>
+        </div>
+        <div id="compare-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-2.5 w-8 text-center" title="勾选并排对比">比</th>
+                <th class="py-2.5 px-2.5 th-sort min-w-[260px]" data-sort="n">卡牌 &amp; 效果说明 <span class="font-normal text-[11px] text-[var(--muted-foreground)]">(括号为升级值)</span> <span class="sort-ind"></span></th>
+                <th class="py-2.5 px-2 th-sort whitespace-nowrap" data-sort="cn" title="点击按费用排序">费用/类 <span class="sort-ind"></span></th>
+                <th class="py-2.5 px-2.5 th-sort text-right whitespace-nowrap" data-sort="pp">
+                  抓取率 <button type="button" data-term="pick" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-2.5 th-sort text-right whitespace-nowrap" data-sort="hw">
+                  持有胜率 <button type="button" data-term="heldwin" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-2.5 th-sort text-right whitespace-nowrap" data-sort="pr">
+                  打出/抽到 <button type="button" data-term="playrate" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-3 th-sort whitespace-nowrap min-w-[200px]" data-sort="ow">
+                  同层去偏置 Δ通关 (±CI) <button type="button" data-term="ow" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-2.5 th-sort text-right whitespace-nowrap" data-sort="ess">
+                  ESS <button type="button" data-term="ess" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-2.5 th-sort text-right whitespace-nowrap" data-sort="pd">
+                  配对 Δ通关 <button type="button" data-term="paired" class="term-q inline-flex items-center justify-center w-4 h-4 rounded-full border border-[var(--border)] text-[10px] ml-0.5">?</button> <span class="sort-ind"></span>
+                </th>
+                <th class="py-2.5 px-2.5 whitespace-nowrap">结论</th>
+              </tr>
+            </thead>
+            <tbody id="cards-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+        <div class="px-3.5 py-2.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] flex flex-wrap justify-between gap-2">
+          <span>提示：点击任意卡牌行可打开「单卡体检详情」；点击表头可排序；点任意 <span class="font-mono border border-[var(--border)] rounded-full px-1">?</span> 可查看术语大白话解释。</span>
+          <span>注：「燃素」= 0费消耗，+5夜魂、抽1、回1(2)血（每回合完整触发上限9次） · 数据：2,000 局自然爬塔 + 18×240 配对</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 18 PAIRED COUNTERFACTUALS ==================== -->
+    <section id="tab-paired" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold">18 张重做/重点牌 · 配对反事实实验（Take vs Skip，N=240 组同状态分叉）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              在完全同一局、同一层、同一副牌组处存盘分叉：A 平行宇宙强行加入 1 张未升级该牌，B 平行宇宙点跳过（基准跳过胜率 200/240 = 83.3%）。
+            </p>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer select-none">
+            <input id="paired-hide-despair" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>隐藏「击碎绝望」异常离群项以放大正常比例尺</span>
+          </label>
+        </div>
+
+        <div class="rounded-lg border border-[var(--warning)] bg-[var(--background)] p-3 text-xs space-y-1">
+          <div class="font-bold text-[var(--warning)]">诚实审计提示：为什么「击碎绝望」显示 -47.9pp？</div>
+          <p class="text-[var(--muted-foreground)]">
+            抽查战报证实：当前战斗评估器在判断「要不要开击碎绝望」时，对额外回合只抽了 1 次随机沙箱洗牌——只要那 1 次碰巧抽顺斩杀就会乐观开大，实局抽歪便当场处死。因此 <strong class="text-[var(--foreground)]">-47.9pp 是单次抽样乐观开大的 AI 缺陷</strong>，不代表击碎绝望真实这么弱。
+          </p>
+        </div>
+
+        <div id="paired-chart" class="space-y-2 pt-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MACRO / ARCHETYPES / ABLATIONS ==================== -->
+    <section id="tab-macro" class="hidden space-y-4">
+      <!-- Global Comparison -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold">一、Gate-3 原版铁甲校准尺 vs 玛薇卡 v0.2.04（4,000 局自然爬塔）</h2>
+          <button type="button" data-term="sl" class="term-q text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">? SL=1 和 SL=0 什么意思</button>
+        </div>
+        <div id="macro-summaries" class="space-y-3"></div>
+      </div>
+
+      <!-- Three-Factor Ablation -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">二、三项机制消融：拆解玛薇卡为什么比铁甲高 +54.4pp（N=600 同种子）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">控制变量法：600 颗完全相同的随机种子，每次只关掉 1 项机制，精准称出它对胜率贡献了多少个百分点（pp）。</p>
+          </div>
+          <button type="button" data-term="ablation" class="term-q text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">? 什么是消融实验</button>
+        </div>
+        <div id="macro-ablations" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Archetypes -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold">三、玛薇卡流派自然成型生态（2,000 局 · SL=1）</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">取消硬流派锁死后，按实际终局组件自然统计出的各流派占比、通关率与主要死因。</p>
+        </div>
+        <div id="macro-archetypes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PLAIN-CHINESE GLOSSARY ==================== -->
+    <section id="tab-glossary" class="hidden space-y-4">
+      <!-- Interactive Δ通关 + 95% CI Toy Playground -->
+      <div class="bg-[var(--card)] border border-[var(--primary)] rounded-xl p-4 space-y-3">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold">互动小实验：10 秒彻底搞懂「Δ通关 (pp)」和「±95% CI」</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">拖动下面三个小滑块，看看统计表里的数字到底怎么读、什么时候才算“真的强/真的弱”：</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <label class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg p-3 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">没拿这张牌的基准胜率</span>
+              <span id="g-base-val" class="font-mono font-bold">80%</span>
+            </div>
+            <input id="g-base" type="range" min="20" max="90" value="80" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg p-3 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Δ通关（百分点 pp）</span>
+              <span id="g-delta-val" class="font-mono font-bold">+6.0pp</span>
+            </div>
+            <input id="g-delta" type="range" min="-15" max="15" step="0.5" value="6" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="bg-[var(--background)] border border-[var(--card-border)] rounded-lg p-3 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">误差范围 ±95% CI</span>
+              <span id="g-ci-val" class="font-mono font-bold">±4.5pp</span>
+            </div>
+            <input id="g-ci" type="range" min="1" max="15" step="0.5" value="4.5" class="w-full accent-[var(--primary)]" />
+          </label>
+        </div>
+        <div id="g-output" class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3.5 text-xs leading-relaxed space-y-1.5"></div>
+      </div>
+
+      <!-- Glossary Cards Grid -->
+      <div id="glossary-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+  </div>
+
+  <!-- Card Detail Modal -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" style="background: rgba(0,0,0,0.55);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="m-title" class="text-base font-bold"></h3>
+            <span id="m-badges" class="flex items-center gap-1.5"></span>
+          </div>
+          <div id="m-id" class="text-xs font-mono text-[var(--muted-foreground)]"></div>
+        </div>
+        <button id="m-close" class="text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">关闭</button>
+      </div>
+      <div id="m-body" class="space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {"summaries":[{"label":"Ironclad A0 (SL=1)","runs":1000,"a2":80.6,"a3":52,"win":28.7,"ci":2.8,"nosl":15.9,"fl":36.02,"dk":31.8,"el":4.7,"slt":1.27,"slr":0.31,"ms":29.0},{"label":"Ironclad A0 (SL=0)","runs":500,"a2":74.8,"a3":41.4,"win":19.6,"ci":3.5,"nosl":19.6,"fl":33.32,"dk":31.7,"el":4.8,"slt":0,"slr":0,"ms":20.2},{"label":"Mavuika v0.2.04 A0 (SL=1)","runs":2000,"a2":98.8,"a3":92,"win":83.1,"ci":1.6,"nosl":63.5,"fl":46.39,"dk":32.2,"el":4.7,"slt":0.49,"slr":0.13,"ms":55.8},{"label":"Mavuika v0.2.04 A0 (SL=0)","runs":500,"a2":98,"a3":85.4,"win":71.4,"ci":4.0,"nosl":71.4,"fl":45.09,"dk":32.2,"el":4.7,"slt":0,"slr":0,"ms":68.1}],"ablations":[{"label":"Baseline v0.2.04+hookfix (99HP, T1Ignite=ON, DecayArena=ON, SL=1)","runs":600,"win":81,"ci":3.1,"nosl":62.8,"a2":99.5,"fl":46.47,"slt":0.5},{"label":"Ablation A: Turn-1 Ignite OFF (keep +10 NS)","runs":600,"win":76.8,"ci":3.4,"nosl":59.2,"a2":99.5,"fl":46.17,"slt":0.58},{"label":"Ablation B: Natural-Decay SacredFlameArena OFF (pre-hookfix)","runs":600,"win":79.8,"ci":3.2,"nosl":61,"a2":99.5,"fl":46.37,"slt":0.52},{"label":"Ablation C: Mavuika 80 MaxHP (Ironclad HP parity diagnostic)","runs":600,"win":70.8,"ci":3.6,"nosl":45.7,"a2":97.8,"fl":44.87,"slt":0.84}],"archetypes":[{"name":"混搭复合","runs":677,"share":33.9,"win":82.3,"ci":2.9,"fl":46.49,"dk":31.7,"deaths":"QueenBoss(29), KnowledgeDemonBoss(29), TestSubjectBoss(15)"},{"name":"驰轮车流","runs":646,"share":32.3,"win":81.6,"ci":3.0,"fl":46.71,"dk":32.4,"deaths":"KnowledgeDemonBoss(34), QueenBoss(28), TestSubjectBoss(25)"},{"name":"熄燃流","runs":589,"share":29.4,"win":90.8,"ci":2.3,"fl":47.54,"dk":31.5,"deaths":"QueenBoss(20), TestSubjectBoss(12), TheInsatiableBoss(4)"},{"name":"自残流","runs":52,"share":2.6,"win":75.0,"ci":11.8,"fl":44.75,"dk":30.4,"deaths":"QueenBoss(4), KnowledgeDemonBoss(3), PhrogParasiteElite(3)"},{"name":"蓄魂流","runs":19,"share":0.9,"win":21.1,"ci":18.3,"fl":33.63,"dk":25.5,"deaths":"KnowledgeDemonBoss(6), SpinyToadNormal(1), InfestedPrismsElite(1)"},{"name":"混搭过渡","runs":17,"share":0.8,"win":0.0,"ci":0.0,"fl":9.18,"dk":14.6,"deaths":"PhrogParasiteElite(11), BygoneEffigyElite(4), TheKinBoss(1)"}],"special":{"StrongestName":{"runs":132,"avg_perm_str":3.772727272727273,"max_perm_str":11,"win_pct":85.60606060606061},"BlazingReckoning":{"runs":269,"avg_run_self_dmg":113.46096654275092,"p90_run_self_dmg":186,"max_run_self_dmg":291,"win_pct":87.36059479553903},"ShatterDespair":{"runs":20,"win_pct":40.0,"avg_sl_triggers":1.55,"avg_sl_rescues":0.5},"HeroesPilgrimage":{"runs":340,"win_pct":92.3529411764706},"Drift":{"runs":1390,"win_pct":86.2589928057554}},"cards":[{"id":"Accelerate","n":"加速","r":"U","t":"S","o":1325,"pk":251,"pp":18.9,"hr":334,"hw":82.0,"pl":3372,"dr":5451,"pr":61.9,"ow":-2.4,"ci":5.9,"df":-0.32,"ess":408,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"2","cn":2,"kw":["驰轮车"],"tx":"抽 3(4) 张牌。"},{"id":"AllFlameArmament","n":"诸火武装","r":"U","t":"S","o":1420,"pk":263,"pp":18.5,"hr":343,"hw":82.8,"pl":1698,"dr":4119,"pr":41.2,"ow":-7.4,"ci":6.1,"df":-0.23,"ess":387,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"X","cn":99,"kw":["消耗"],"tx":"将 2X(2(X+1)) 张「燃素」洗入抽牌堆，获得 5X(5(X+1)) 点夜魂。"},{"id":"AncientNameRelease","n":"古名解放","r":"U","t":"S","o":1350,"pk":378,"pp":28.0,"hr":495,"hw":87.7,"pl":4884,"dr":5993,"pr":81.5,"ow":1.7,"ci":5.0,"df":0.5,"ess":549,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"将 1 张燃素(燃素+)加入手牌；本回合每打出 1 张驰轮车牌，获得 2(3) 点临时力量。"},{"id":"AshenPrice","n":"灰烬的代价","r":"U","t":"S","o":1412,"pk":148,"pp":10.5,"hr":180,"hw":83.3,"pl":1485,"dr":2439,"pr":60.9,"ow":-4.5,"ci":7.8,"df":-0.8,"ess":229,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2→1","cn":2,"kw":["不随机生成"],"tx":"将弃牌堆和手牌洗回抽牌堆，回复 5 点生命，抽 5 张牌。（升级：费用 2→1）"},{"id":"BladeWard","n":"横刀","r":"C","t":"S","o":3603,"pk":623,"pp":17.3,"hr":822,"hw":83.5,"pl":6897,"dr":14915,"pr":46.2,"ow":-2.6,"ci":4.3,"df":-0.56,"ess":801,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"获得 13(18) 点格挡，获得 5(10) 点夜魂。"},{"id":"BlazeAmbition","n":"焚天之志","r":"U","t":"P","o":1332,"pk":299,"pp":22.4,"hr":541,"hw":87.1,"pl":3271,"dr":5779,"pr":56.6,"ow":0.7,"ci":5.3,"df":0.09,"ess":476,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"回合开始时：若没有夜魂，获得 5(10) 点夜魂；若已有夜魂，迸发5：获得 1 点能量。"},{"id":"BlazingReckoning","n":"炽热清算","r":"R","t":"A","o":660,"pk":245,"pp":37.1,"hr":269,"hw":87.4,"pl":2496,"dr":2602,"pr":95.9,"ow":-0.5,"ci":5.8,"df":-0.07,"ess":446,"ev":"中性/平衡","pd":2.9,"pci":5.7,"ptw":207,"psw":200,"pdf":-0.32,"veh":0,"rw":1,"cs":"2→1","cn":2,"kw":["消耗"],"tx":"造成等同于本局游戏累计战斗内自伤的伤害。（升级：费用 2→1）"},{"id":"BlazingSun","n":"焚曜","r":"C","t":"A","o":3567,"pk":977,"pp":27.4,"hr":1186,"hw":85.4,"pl":18051,"dr":24742,"pr":73.0,"ow":0.5,"ci":3.7,"df":0.22,"ess":1389,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"造成 8(11) 点伤害，获得 5 点夜魂。若以此法燃火，再造成一次相同伤害。"},{"id":"BurnOut","n":"燃尽","r":"U","t":"A","o":1381,"pk":162,"pp":11.7,"hr":257,"hw":84.0,"pl":2889,"dr":3740,"pr":77.2,"ow":-0.9,"ci":6.7,"df":-0.26,"ess":247,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3","cn":3,"kw":[],"tx":"造成 20(26) 点伤害。本场战斗中每失去一次生命，耗能减少 1 点。"},{"id":"BurningHeart","n":"焚心","r":"R","t":"P","o":608,"pk":214,"pp":35.2,"hr":236,"hw":88.6,"pl":1827,"dr":2030,"pr":90.0,"ow":0.2,"ci":5.6,"df":0.48,"ess":395,"ev":"中性/平衡","pd":-7.9,"pci":6.1,"ptw":181,"psw":200,"pdf":-0.66,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"每当你失去生命，对所有敌人造成 5(7) 点伤害。"},{"id":"BurningSky","n":"燔天","r":"U","t":"A","o":1360,"pk":453,"pp":33.3,"hr":631,"hw":85.3,"pl":7389,"dr":10130,"pr":72.9,"ow":2.3,"ci":5.0,"df":-0.14,"ess":726,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"对随机敌人造成 10(13) 点伤害；每迸发5额外攻击 1 次（最多 4 次）。"},{"id":"BurningStrike","n":"燃烧猛击","r":"C","t":"A","o":3482,"pk":803,"pp":23.1,"hr":978,"hw":83.8,"pl":12440,"dr":19595,"pr":63.5,"ow":0.6,"ci":3.8,"df":0.03,"ess":1156,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"失去 3 点生命，造成 15(19) 点伤害。夜魂加持：改为失去 2 点生命。"},{"id":"CompleteCombustion","n":"完全燃烧","r":"U","t":"S","o":1381,"pk":393,"pp":28.5,"hr":470,"hw":87.4,"pl":5317,"dr":8520,"pr":62.4,"ow":3.3,"ci":4.5,"df":0.2,"ess":638,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"失去 3 点生命，抽 2(3) 张牌。夜魂加持：额外抽 1 张牌。"},{"id":"CrouchGuard","n":"蹲防","r":"C","t":"S","o":3536,"pk":987,"pp":27.9,"hr":1110,"hw":82.7,"pl":12015,"dr":25849,"pr":46.5,"ow":2.6,"ci":4.6,"df":-0.15,"ess":852,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"获得 6(8) 点格挡。若未处于夜魂加持，获得 5 点夜魂并额外获得 6(8) 点格挡。"},{"id":"CrucibleOfLife","n":"死生之炉","r":"R","t":"P","o":640,"pk":150,"pp":23.4,"hr":179,"hw":87.7,"pl":1099,"dr":1681,"pr":65.4,"ow":-3.3,"ci":6.5,"df":-0.53,"ess":279,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3→2","cn":3,"kw":[],"tx":"攻击牌耗能变为 0。手动打出攻击牌后，失去等同于其归零前耗能的生命。（升级：费用 3→2）"},{"id":"DeathbedBlaze","n":"濒死燃烧","r":"R","t":"A","o":631,"pk":15,"pp":2.4,"hr":36,"hw":75.0,"pl":631,"dr":523,"pr":120.7,"ow":-25.3,"ci":26.6,"df":-1.46,"ess":26,"ev":"数据不足","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"造成 24(30) 点伤害；若生命值低于一半，改为造成 48(60) 点伤害。"},{"id":"DeathsThreshold","n":"死境","r":"U","t":"S","o":1321,"pk":641,"pp":48.5,"hr":767,"hw":86.2,"pl":6933,"dr":10261,"pr":67.6,"ow":2.8,"ci":4.6,"df":0.28,"ess":758,"ev":"中性/平衡","pd":-1.2,"pci":5.4,"ptw":197,"psw":200,"pdf":-0.23,"veh":0,"rw":1,"cs":"1","cn":1,"kw":["消耗","不随机生成"],"tx":"回复 5(6) 点生命（生命不超过一半时改为回复 10(12) 点）。夜魂加持：获得等同于实际回复量的格挡。"},{"id":"Dragonheart","n":"龙族之心","r":"R","t":"P","o":593,"pk":304,"pp":51.3,"hr":331,"hw":85.5,"pl":1879,"dr":3146,"pr":59.7,"ow":-1.5,"ci":6.2,"df":-0.22,"ess":473,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"每回合前 1(2) 张打出的驰轮车牌，会将一张 0 费复制品加入手牌。"},{"id":"Drift","n":"漂移","r":"C","t":"S","o":3526,"pk":1619,"pp":45.9,"hr":1390,"hw":86.3,"pl":14800,"dr":19795,"pr":74.8,"ow":1.9,"ci":5.5,"df":-0.33,"ess":561,"ev":"中性/平衡","pd":-2.5,"pci":5.4,"ptw":194,"psw":200,"pdf":-0.52,"veh":0,"rw":1,"cs":"0","cn":0,"kw":["升级加保留"],"tx":"本回合下一张驰轮车牌费用 -1；迸发5：抽 1 张牌。（升级：获得保留）"},{"id":"DuelStance","n":"决斗架势","r":"U","t":"S","o":1388,"pk":630,"pp":45.4,"hr":720,"hw":83.9,"pl":8165,"dr":14725,"pr":55.4,"ow":-0.4,"ci":6.0,"df":0.47,"ess":559,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"未处于夜魂加持时：获得 5 点夜魂，抽 2(3) 张牌。夜魂加持：改为获得 11(14) 点格挡。"},{"id":"EmberGathering","n":"火种收集","r":"C","t":"S","o":3510,"pk":874,"pp":24.9,"hr":1064,"hw":84.5,"pl":12578,"dr":19079,"pr":65.9,"ow":-2.3,"ci":4.1,"df":-0.29,"ess":907,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"获得 5 点夜魂；若以此法燃火，抽 1(2) 张牌。"},{"id":"EmberSurvival","n":"余烬求生","r":"C","t":"S","o":3592,"pk":79,"pp":2.2,"hr":125,"hw":85.6,"pl":1810,"dr":1774,"pr":102.0,"ow":6.4,"ci":11.0,"df":1.04,"ess":60,"ev":"正向倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"失去 3 点生命，获得 6(8) 点格挡，然后将这张牌放回手牌。"},{"id":"EmergencyBrake","n":"急刹","r":"U","t":"S","o":1344,"pk":706,"pp":52.5,"hr":742,"hw":84.2,"pl":9793,"dr":14508,"pr":67.5,"ow":-2.0,"ci":4.9,"df":0.04,"ess":702,"ev":"中性/平衡","pd":-5.8,"pci":5.9,"ptw":186,"psw":200,"pdf":-0.85,"veh":1,"rw":1,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"获得 10(13) 点格挡。"},{"id":"EndlessTrack","n":"无尽赛道","r":"R","t":"P","o":609,"pk":177,"pp":29.1,"hr":210,"hw":84.8,"pl":1281,"dr":1443,"pr":88.8,"ow":-9.7,"ci":6.9,"df":-0.45,"ess":302,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"每当牌堆洗牌时，将 3(5) 张「燃素」洗入抽牌堆。"},{"id":"EngineRoar","n":"引擎轰鸣","r":"C","t":"S","o":3460,"pk":336,"pp":9.7,"hr":486,"hw":83.3,"pl":2356,"dr":5932,"pr":39.7,"ow":-8.0,"ci":7.1,"df":-1.05,"ess":284,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"将 2 张「燃素」(升级：燃素+)洗入抽牌堆。"},{"id":"FireWall","n":"火墙","r":"C","t":"S","o":3430,"pk":1220,"pp":35.6,"hr":1296,"hw":84.0,"pl":14119,"dr":30145,"pr":46.8,"ow":-0.1,"ci":4.4,"df":-0.01,"ess":898,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"获得 9(12) 点格挡。夜魂加持：下回合抽 2 张牌。"},{"id":"Fishtail","n":"甩尾","r":"U","t":"A","o":1348,"pk":527,"pp":39.1,"hr":707,"hw":82.5,"pl":10052,"dr":11471,"pr":87.6,"ow":-2.6,"ci":4.8,"df":-0.48,"ess":818,"ev":"中性/平衡","pd":-4.6,"pci":5.9,"ptw":189,"psw":200,"pdf":-0.17,"veh":1,"rw":1,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"对所有敌人造成 9(11) 点伤害；手牌中有其他驰轮车牌时额外造成 3 点伤害（合计 12(14)）。"},{"id":"FlameBlossom","n":"炎花","r":"C","t":"A","o":3502,"pk":1626,"pp":46.4,"hr":1447,"hw":86.1,"pl":31005,"dr":36926,"pr":84.0,"ow":3.3,"ci":3.9,"df":0.23,"ess":1092,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"对随机敌人造成 13(18) 点伤害，抽 2 张牌。燃火或熄火时，本回合下次打出耗能变为 0。"},{"id":"FlameDance","n":"焰舞","r":"U","t":"S","o":1405,"pk":654,"pp":46.5,"hr":782,"hw":86.2,"pl":7555,"dr":14466,"pr":52.2,"ow":0.9,"ci":4.6,"df":0.38,"ess":735,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"获得 10(14) 点格挡。迸发10：下回合开始时获得等量格挡。"},{"id":"FlamestriderCharge","n":"驰轮车冲刺","r":"U","t":"A","o":1365,"pk":354,"pp":25.9,"hr":527,"hw":84.6,"pl":5635,"dr":6877,"pr":81.9,"ow":-6.3,"ci":5.4,"df":-0.14,"ess":507,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"2","cn":2,"kw":["驰轮车"],"tx":"造成 16(20) 点伤害；本回合每打出 1 张「燃素」，伤害增加 6(8) 点。"},{"id":"FlamestriderRush","n":"驰轮","r":"C","t":"A","o":3522,"pk":782,"pp":22.2,"hr":996,"hw":83.0,"pl":16061,"dr":19094,"pr":84.1,"ow":0.2,"ci":3.8,"df":-0.22,"ess":1069,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"造成 9(13) 点伤害；将 1 张「燃素」(升级：燃素+)放到抽牌堆顶部。"},{"id":"FuelDraw","n":"燃素汲取","r":"U","t":"S","o":1267,"pk":308,"pp":24.3,"hr":440,"hw":85.0,"pl":4343,"dr":6906,"pr":62.9,"ow":-2.3,"ci":5.3,"df":-0.75,"ess":510,"ev":"中性/平衡","pd":-4.2,"pci":5.4,"ptw":190,"psw":200,"pdf":-0.37,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"迸发10：抽 1(2) 张牌，获得 2 点能量；若未触发，获得 10 点夜魂。"},{"id":"FullThrottle","n":"狂飙","r":"R","t":"A","o":633,"pk":258,"pp":40.8,"hr":286,"hw":84.6,"pl":2885,"dr":3551,"pr":81.2,"ow":-4.5,"ci":5.7,"df":-0.54,"ess":483,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"3","cn":3,"kw":["驰轮车"],"tx":"对所有敌人造成 14(18) 点伤害；本回合每打出过 1 张驰轮车牌，再造成 1 次伤害。"},{"id":"GatheringSpark","n":"积蓄火花","r":"C","t":"S","o":3539,"pk":824,"pp":23.3,"hr":1031,"hw":84.3,"pl":8739,"dr":18267,"pr":47.8,"ow":-2.0,"ci":4.0,"df":-0.16,"ess":996,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"获得 8(11) 点格挡；下一次燃火或熄火时，获得 1(2) 点能量。"},{"id":"GodNameRelease","n":"神名解放","r":"C","t":"A","o":3531,"pk":1085,"pp":30.7,"hr":1358,"hw":85.1,"pl":19900,"dr":25504,"pr":78.0,"ow":2.2,"ci":3.5,"df":0.13,"ess":1521,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"对所有敌人造成 7(10) 点伤害。迸发10：再攻击 1 次；若以此法熄火，再攻击 1 次。"},{"id":"HeroesPilgrimage","n":"归火圣夜巡礼","r":"R","t":"P","o":629,"pk":307,"pp":48.8,"hr":340,"hw":92.4,"pl":1100,"dr":3867,"pr":28.4,"ow":4.5,"ci":5.4,"df":-0.38,"ess":504,"ev":"正向倾向","pd":5.8,"pci":5.6,"ptw":214,"psw":200,"pdf":0.3,"veh":0,"rw":1,"cs":"3","cn":3,"kw":["升级加固有"],"tx":"回合开始时将 1 张随机不同的【部族】加入手牌；见证全部 6 个部族后触发「众志成城」。（升级：获得固有）"},{"id":"HeroicFlame","n":"英杰之焰","r":"R","t":"A","o":641,"pk":42,"pp":6.6,"hr":63,"hw":82.5,"pl":518,"dr":840,"pr":61.7,"ow":-9.7,"ci":14.1,"df":-1.37,"ess":78,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1→0","cn":1,"kw":[],"tx":"对所有敌人造成等同于当前夜魂值一半（向下取整）的伤害。（升级：费用 1→0）"},{"id":"Kiongozi","n":"「基扬戈兹」","r":"R","t":"P","o":629,"pk":246,"pp":39.1,"hr":280,"hw":90.0,"pl":1515,"dr":2243,"pr":67.5,"ow":1.3,"ci":5.9,"df":0.08,"ess":389,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1→0","cn":1,"kw":[],"tx":"回合开始时抽 1 张牌，并随机消耗手牌/抽/弃牌堆中 1 张状态牌；若成功消耗，获得 1 点能量。（升级：费用 1→0）"},{"id":"LeyLineCommunion","n":"沟通地脉","r":"U","t":"P","o":1383,"pk":679,"pp":49.1,"hr":964,"hw":86.1,"pl":4291,"dr":9363,"pr":45.8,"ow":0.5,"ci":5.1,"df":-0.2,"ess":714,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2→1","cn":2,"kw":[],"tx":"每累计获得 30 点夜魂，获得 2 点能量并抽 2 张牌。（升级：费用 2→1）"},{"id":"MoltenFlame","n":"熔火","r":"R","t":"P","o":622,"pk":343,"pp":55.1,"hr":371,"hw":88.7,"pl":2288,"dr":3402,"pr":67.3,"ow":2.1,"ci":5.7,"df":0.43,"ess":432,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"每当你燃火或熄火时，获得 1(2) 点力量。"},{"id":"MotorViolence","n":"暴力摩托","r":"R","t":"S","o":615,"pk":165,"pp":26.8,"hr":199,"hw":88.9,"pl":1401,"dr":2195,"pr":63.8,"ow":0.5,"ci":6.2,"df":-0.43,"ess":286,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"3","cn":3,"kw":["驰轮车"],"tx":"将 3 张燃素(燃素+)洗入抽牌堆；本回合每打出 1 张燃素获得 1 点能量。夜魂加持：额外将 1 张燃素(燃素+)加入手牌。"},{"id":"NameOfHumanity","n":"人之名","r":"R","t":"P","o":599,"pk":396,"pp":66.1,"hr":424,"hw":88.9,"pl":2836,"dr":4245,"pr":66.8,"ow":9.7,"ci":7.2,"df":0.66,"ess":292,"ev":"强正向证据","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1→0","cn":1,"kw":[],"tx":"每当你燃火时，抽 1 张牌；每当你熄火时，获得 1 点能量。（升级：费用 1→0）"},{"id":"NatlanOath","n":"纳塔之誓","r":"U","t":"P","o":1395,"pk":388,"pp":27.8,"hr":660,"hw":88.2,"pl":4821,"dr":5792,"pr":83.2,"ow":0.6,"ci":4.9,"df":-0.03,"ess":558,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"回合开始时，迸发5：获得 1(2) 点力量。"},{"id":"NightLordPact","n":"夜神契约","r":"U","t":"P","o":1380,"pk":439,"pp":31.8,"hr":611,"hw":88.2,"pl":3521,"dr":5414,"pr":65.0,"ow":-0.8,"ci":4.9,"df":0.26,"ess":641,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2→1","cn":2,"kw":[],"tx":"每当你失去生命，获得 10 点夜魂。（升级：费用 2→1）"},{"id":"NightLordsGift","n":"夜神之赐","r":"R","t":"S","o":613,"pk":59,"pp":9.6,"hr":82,"hw":90.2,"pl":539,"dr":880,"pr":61.2,"ow":7.3,"ci":7.5,"df":0.87,"ess":114,"ev":"正向倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":["消耗"],"tx":"获得 30(40) 点夜魂。"},{"id":"NightWarden","n":"夜巡者","r":"U","t":"P","o":1380,"pk":857,"pp":62.1,"hr":1099,"hw":87.7,"pl":8778,"dr":13551,"pr":64.8,"ow":3.2,"ci":5.3,"df":0.08,"ess":462,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"每获得或消耗夜魂时获得 1(2) 点格挡；每当熄火时额外获得 5(7) 点格挡。"},{"id":"NightbreakFlame","n":"破夜的焰光","r":"R","t":"S","o":594,"pk":64,"pp":10.8,"hr":84,"hw":84.5,"pl":699,"dr":902,"pr":77.5,"ow":2.0,"ci":9.7,"df":0.6,"ess":120,"ev":"中性/平衡","pd":-0.8,"pci":5.0,"ptw":198,"psw":200,"pdf":-0.04,"veh":0,"rw":1,"cs":"1→0","cn":1,"kw":["消耗"],"tx":"给予所有敌人 3 层易伤。（升级：费用 1→0）"},{"id":"NightsoulForging","n":"夜魂熔铸","r":"U","t":"S","o":1396,"pk":657,"pp":47.1,"hr":785,"hw":88.4,"pl":9443,"dr":13824,"pr":68.3,"ow":4.5,"ci":4.4,"df":0.1,"ess":808,"ev":"强正向证据","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"0","cn":0,"kw":[],"tx":"迸发5：抽 2(3) 张牌；若以此法熄火，额外获得 1 点能量。"},{"id":"NightsoulWard","n":"夜魂防御","r":"U","t":"S","o":1383,"pk":555,"pp":40.1,"hr":690,"hw":85.9,"pl":6265,"dr":11634,"pr":53.9,"ow":-1.9,"ci":4.5,"df":-0.88,"ess":911,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"获得 5(8) 点格挡。迸发X：额外获得 X 点格挡。"},{"id":"NingningXiuxiu","n":"宁宁，修修","r":"R","t":"P","o":621,"pk":249,"pp":40.1,"hr":282,"hw":81.2,"pl":1475,"dr":2507,"pr":58.8,"ow":-13.6,"ci":6.1,"df":-1.03,"ess":452,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"回合开始时，将 2 张「燃素」(升级：燃素+)洗入抽牌堆。"},{"id":"ObsidianMight","n":"黑曜之力","r":"C","t":"S","o":3512,"pk":190,"pp":5.4,"hr":208,"hw":83.7,"pl":2254,"dr":3272,"pr":68.9,"ow":-4.7,"ci":8.0,"df":-0.19,"ess":213,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"本回合获得 4(6) 点临时力量；若拥有至少 20 点夜魂，改为获得两倍。"},{"id":"ObsidianPulse","n":"黑曜鼓动","r":"U","t":"A","o":1386,"pk":274,"pp":19.8,"hr":412,"hw":82.5,"pl":2448,"dr":5884,"pr":41.6,"ow":-6.3,"ci":5.9,"df":-0.44,"ess":432,"ev":"疑似偏弱","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"仅本回合失去过生命才可打出：造成 12(15) 点伤害并获得 12(15) 点格挡。"},{"id":"ObsidianTome","n":"黑曜秘典","r":"U","t":"P","o":1409,"pk":429,"pp":30.4,"hr":673,"hw":87.5,"pl":2617,"dr":5363,"pr":48.8,"ow":0.1,"ci":5.3,"df":0.28,"ess":527,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"每当你熄火时，将 1 张「燃素」(升级：燃素+)洗入抽牌堆。"},{"id":"Overload","n":"过载","r":"U","t":"S","o":1345,"pk":388,"pp":28.8,"hr":458,"hw":86.2,"pl":3392,"dr":5083,"pr":66.7,"ow":0.7,"ci":5.2,"df":0.07,"ess":512,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1→0","cn":1,"kw":["驰轮车"],"tx":"打出抽牌堆中的所有「燃素」，然后将 1 张燃素(燃素+)洗入抽牌堆。（升级：费用 1→0 且洗入燃素+）"},{"id":"PhlogistonCondense","n":"燃素凝练","r":"C","t":"S","o":3609,"pk":134,"pp":3.7,"hr":175,"hw":83.4,"pl":858,"dr":1669,"pr":51.4,"ow":-0.8,"ci":10.3,"df":-0.32,"ess":96,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1→0","cn":1,"kw":["消耗"],"tx":"将你的夜魂值翻倍。（升级：费用 1→0）"},{"id":"PhlogistonSurge","n":"燃素洪流","r":"R","t":"S","o":619,"pk":166,"pp":26.8,"hr":203,"hw":89.7,"pl":1667,"dr":2149,"pr":77.6,"ow":5.1,"ci":6.0,"df":-0.37,"ess":319,"ev":"正向倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3","cn":3,"kw":["消耗"],"tx":"抽 3(5) 张牌，获得 3 点能量。迸发20：重复一次。"},{"id":"PrairieFire","n":"燎原","r":"R","t":"A","o":657,"pk":154,"pp":23.4,"hr":177,"hw":87.0,"pl":2067,"dr":2292,"pr":90.2,"ow":-2.0,"ci":6.6,"df":0.06,"ess":283,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"2","cn":2,"kw":[],"tx":"对所有敌人造成 20(26) 点伤害；若本回合熄火过，这张牌耗能变为 0。"},{"id":"PyroArchonForm","n":"火神形态","r":"R","t":"P","o":644,"pk":544,"pp":84.5,"hr":565,"hw":89.4,"pl":2689,"dr":6076,"pr":44.3,"ow":11.0,"ci":10.3,"df":1.12,"ess":145,"ev":"强正向证据","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3→2","cn":3,"kw":[],"tx":"回合开始时，获得 10 点夜魂、5 点格挡和 1 点力量。（升级：费用 3→2）"},{"id":"RazorOvertake","n":"刀片超车","r":"U","t":"A","o":1345,"pk":689,"pp":51.2,"hr":818,"hw":85.1,"pl":14982,"dr":16544,"pr":90.6,"ow":1.1,"ci":5.0,"df":0.28,"ess":656,"ev":"中性/平衡","pd":0,"pci":5.2,"ptw":200,"psw":200,"pdf":-0.04,"veh":1,"rw":1,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"造成 9(12) 点伤害，抽 1 张牌；将 1 张「燃素」洗入弃牌堆。"},{"id":"ReigniteWill","n":"重燃战意","r":"R","t":"S","o":601,"pk":79,"pp":13.1,"hr":113,"hw":83.2,"pl":740,"dr":1225,"pr":60.4,"ow":-4.2,"ci":10.1,"df":-0.87,"ess":145,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3","cn":3,"kw":["消耗"],"tx":"将「焚尽」(0费消耗全牌堆状态牌，每张+12(16)格挡)与「炙魂祭」(0费失3血打30(36)伤)加入手牌。"},{"id":"RekindledFlame","n":"复燃","r":"U","t":"A","o":1428,"pk":594,"pp":41.6,"hr":765,"hw":90.1,"pl":28495,"dr":4017,"pr":709.4,"ow":3.1,"ci":4.1,"df":0.68,"ess":899,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"造成 8(11) 点伤害。每当你燃火时，从抽/弃牌堆放入手牌且本回合耗能变为 0。"},{"id":"ResurrectionPoem","n":"还魂诗","r":"R","t":"P","o":617,"pk":11,"pp":1.8,"hr":34,"hw":97.1,"pl":54,"dr":359,"pr":15.0,"ow":5.8,"ci":23.0,"df":1.21,"ess":16,"ev":"数据不足","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"3","cn":3,"kw":["不随机生成"],"tx":"若你死亡，复活并将生命回复至最大生命 1/3（向上取整），仅触发一次。"},{"id":"SacredFlameArena","n":"圣火竞技","r":"U","t":"P","o":1347,"pk":390,"pp":29.0,"hr":618,"hw":90.0,"pl":4419,"dr":5119,"pr":86.3,"ow":2.9,"ci":4.9,"df":0.5,"ess":556,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":["升级加固有"],"tx":"回合结束时，若本回合既燃火过又熄火过，获得 2(3) 点力量。（升级：获得固有）"},{"id":"SacredFlameLegacy","n":"圣火相传","r":"U","t":"S","o":1249,"pk":470,"pp":37.6,"hr":556,"hw":84.0,"pl":5362,"dr":7317,"pr":73.3,"ow":-1.6,"ci":5.2,"df":-0.32,"ess":777,"ev":"中性/平衡","pd":-0.8,"pci":5.7,"ptw":198,"psw":200,"pdf":0.29,"veh":0,"rw":1,"cs":"1","cn":1,"kw":["消耗"],"tx":"从 3 张随机玛薇卡牌(升级：已升级)中选 1 张加入手牌，打出前或本回合结束前耗能变为 0。"},{"id":"Scarred","n":"留下伤口","r":"C","t":"S","o":3513,"pk":1440,"pp":41.0,"hr":1463,"hw":84.0,"pl":11487,"dr":31158,"pr":36.9,"ow":-2.8,"ci":3.6,"df":-0.56,"ess":1128,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"失去 3 点生命，获得 17(21) 点格挡。"},{"id":"ScorchedEarth","n":"焦土","r":"R","t":"P","o":618,"pk":344,"pp":55.7,"hr":375,"hw":86.9,"pl":2500,"dr":3036,"pr":82.3,"ow":-4.9,"ci":6.4,"df":-0.31,"ess":427,"ev":"偏弱倾向","pd":-4.2,"pci":5.4,"ptw":190,"psw":200,"pdf":-1.15,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"每回合首次自伤时，所有敌人本轮失去 4(6) 点力量。"},{"id":"ScorchingSoul","n":"炙魂斩","r":"R","t":"A","o":639,"pk":164,"pp":25.7,"hr":200,"hw":89.0,"pl":1978,"dr":2768,"pr":71.5,"ow":3.6,"ci":6.4,"df":-0.02,"ess":308,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"失去 6 点生命，造成 20(24) 点伤害，抽 2(3) 张牌。夜魂加持：额外抽 1 张牌。"},{"id":"SelfImmolation","n":"焚身","r":"U","t":"P","o":1322,"pk":837,"pp":63.3,"hr":1032,"hw":82.3,"pl":4557,"dr":13496,"pr":33.8,"ow":-11.6,"ci":4.6,"df":-1.01,"ess":505,"ev":"疑似偏弱","pd":-6.7,"pci":5.8,"ptw":184,"psw":200,"pdf":-0.88,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"回合开始时，失去 2(1) 点生命，获得 1 点能量。"},{"id":"ShatterDespair","n":"击碎绝望","r":"R","t":"S","o":613,"pk":3,"pp":0.5,"hr":20,"hw":40.0,"pl":58,"dr":127,"pr":45.7,"ow":-23.6,"ci":53.5,"df":-4.84,"ess":6,"ev":"数据不足","pd":-47.9,"pci":7.0,"ptw":85,"psw":200,"pdf":-10.58,"veh":0,"rw":1,"cs":"0","cn":0,"kw":["升级加保留","不随机生成"],"tx":"本回合结束后进行一个额外回合；额外回合结束时若仍有存活敌人，你死亡。（升级：获得保留）"},{"id":"SideSlash","n":"横劈","r":"C","t":"A","o":3539,"pk":636,"pp":18.0,"hr":859,"hw":81.1,"pl":13428,"dr":17678,"pr":76.0,"ow":-3.2,"ci":4.3,"df":-0.04,"ess":908,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"造成 10(14) 点伤害。迸发10：获得 1 点能量。"},{"id":"SoulBurn","n":"焚魂","r":"C","t":"A","o":3490,"pk":780,"pp":22.3,"hr":941,"hw":81.4,"pl":12353,"dr":18809,"pr":65.7,"ow":-1.4,"ci":3.9,"df":0.01,"ess":1130,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"失去 4 点生命，造成 10(13) 点伤害 2 次。"},{"id":"SoulBurst","n":"灵魂迸发","r":"R","t":"A","o":643,"pk":231,"pp":35.9,"hr":265,"hw":92.1,"pl":3191,"dr":3615,"pr":88.3,"ow":5.3,"ci":5.5,"df":0.89,"ess":405,"ev":"正向倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"造成 8(10) 点伤害；本场战斗每燃火过一次，额外造成 1 次伤害。"},{"id":"SpeedUp","n":"要加速了！","r":"U","t":"P","o":1380,"pk":434,"pp":31.4,"hr":645,"hw":83.6,"pl":4531,"dr":5030,"pr":90.1,"ow":-4.1,"ci":5.3,"df":-0.58,"ess":552,"ev":"偏弱倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"1","cn":1,"kw":["驰轮车"],"tx":"每回合前 1(2) 次打出驰轮车牌时，各获得 1 点能量。"},{"id":"StrifeFlame","n":"争斗之焰","r":"U","t":"A","o":1415,"pk":214,"pp":15.1,"hr":331,"hw":88.5,"pl":2602,"dr":3624,"pr":71.8,"ow":2.2,"ci":5.7,"df":0.05,"ess":338,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":["消耗"],"tx":"造成 10(14) 点伤害；若本回合既燃火过又熄火过，使目标晕厥。"},{"id":"StrongestName","n":"最强之名","r":"R","t":"A","o":651,"pk":107,"pp":16.4,"hr":132,"hw":85.6,"pl":550,"dr":1905,"pr":28.9,"ow":4.0,"ci":8.4,"df":0.84,"ess":208,"ev":"正向倾向","pd":2.5,"pci":5.3,"ptw":206,"psw":200,"pdf":0.28,"veh":0,"rw":1,"cs":"1","cn":1,"kw":["消耗","不随机生成"],"tx":"造成 6(8) 点伤害。斩杀：本局游戏永久获得 1 点力量。"},{"id":"SunfallSlash","n":"坠日斩","r":"R","t":"A","o":596,"pk":301,"pp":50.5,"hr":349,"hw":81.9,"pl":2905,"dr":4817,"pr":60.3,"ow":-4.8,"ci":6.4,"df":-0.29,"ess":465,"ev":"偏弱倾向","pd":0,"pci":5.3,"ptw":200,"psw":200,"pdf":-0.1,"veh":0,"rw":1,"cs":"3","cn":3,"kw":[],"tx":"对所有敌人造成 12(16) 点伤害。迸发X：本次攻击伤害提高 X(1.5X) 点。"},{"id":"SunsFall","n":"落日","r":"R","t":"A","o":623,"pk":406,"pp":65.2,"hr":421,"hw":80.8,"pl":2816,"dr":5960,"pr":47.2,"ow":-4.6,"ci":7.1,"df":-0.57,"ess":304,"ev":"偏弱倾向","pd":-5.8,"pci":5.5,"ptw":186,"psw":200,"pdf":-0.78,"veh":0,"rw":1,"cs":"2","cn":2,"kw":[],"tx":"造成 6(7) 点伤害；当前每有 10 点夜魂，额外造成 1 次伤害。"},{"id":"TailFlame","n":"尾焰","r":"C","t":"A","o":3504,"pk":574,"pp":16.4,"hr":776,"hw":81.6,"pl":9366,"dr":11313,"pr":82.8,"ow":-3.0,"ci":5.0,"df":0.17,"ess":534,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"2","cn":2,"kw":["驰轮车"],"tx":"造成 16(20) 点伤害；若本回合打出过驰轮车牌，额外造成 6 点伤害（合计 22(26)）。"},{"id":"TemperedBody","n":"百炼之躯","r":"U","t":"P","o":1380,"pk":717,"pp":52.0,"hr":963,"hw":86.0,"pl":4574,"dr":10827,"pr":42.2,"ow":0.6,"ci":5.0,"df":0.39,"ess":711,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"失去 5 点生命，获得 4(6) 点力量。"},{"id":"TwinFlame","n":"双生之火","r":"C","t":"A","o":3516,"pk":1038,"pp":29.5,"hr":1169,"hw":84.4,"pl":21355,"dr":26013,"pr":82.1,"ow":-0.1,"ci":3.8,"df":-0.03,"ess":1374,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"造成 6(8) 点伤害 2 次。夜魂加持：额外造成 1 次伤害（共 3 次）。"},{"id":"UndyingEmbers","n":"余烬不熄","r":"U","t":"P","o":1308,"pk":795,"pp":60.8,"hr":1077,"hw":88.1,"pl":10013,"dr":12236,"pr":81.8,"ow":4.5,"ci":5.4,"df":0.46,"ess":499,"ev":"正向倾向","pd":-1.7,"pci":6.0,"ptw":196,"psw":200,"pdf":0.4,"veh":0,"rw":1,"cs":"1","cn":1,"kw":[],"tx":"每当你熄火时，对所有敌人造成 6(9) 点伤害；回合开始若未处于夜魂加持，获得 5 点夜魂。"},{"id":"UnquenchedEmber","n":"不熄火种","r":"U","t":"A","o":1335,"pk":7,"pp":0.5,"hr":31,"hw":96.8,"pl":981,"dr":420,"pr":233.6,"ow":16.7,"ci":3.8,"df":1.19,"ess":14,"ev":"数据不足","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"1","cn":1,"kw":[],"tx":"造成 7(9) 点伤害，放回手牌。夜魂加持：额外造成 1 点伤害（合计 8(10)）。"},{"id":"UnstableBurning","n":"不稳定燃烧","r":"R","t":"S","o":626,"pk":174,"pp":27.8,"hr":199,"hw":86.4,"pl":2057,"dr":2943,"pr":69.9,"ow":1.9,"ci":6.7,"df":-0.44,"ess":330,"ev":"中性/平衡","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":0,"rw":0,"cs":"0","cn":0,"kw":[],"tx":"失去 2 点生命，回复 1 点生命，抽 2(3) 张牌。"},{"id":"WhoDaresStop","n":"谁要阻拦！","r":"R","t":"S","o":611,"pk":161,"pp":26.4,"hr":191,"hw":88.5,"pl":1303,"dr":1680,"pr":77.6,"ow":4.0,"ci":6.6,"df":-0.06,"ess":279,"ev":"正向倾向","pd":null,"pci":null,"ptw":null,"psw":null,"pdf":null,"veh":1,"rw":0,"cs":"4→3","cn":4,"kw":["驰轮车","消耗"],"tx":"打出抽牌堆和弃牌堆中的所有驰轮车牌（同名牌除外）。（升级：费用 4→3）"}]};
+
+    const TERMS = {
+      delta: {
+        title: "Δ通关 与 pp（百分点）",
+        body: "Δ（读作「德尔塔」）代表「变化量 / 差值」，pp 是「百分点（percentage points）」。Δ通关 = 拿了这张牌后的通关率 − 没拿它的通关率。",
+        example: "例子：跳过胜率 80.0%，拿牌后变成 85.8%，差值就是 +5.8pp（直接加减 5.8 个百分点，绝不是乘 1.058！）。"
+      },
+      ci: {
+        title: "±95% CI（95% 置信区间 / 误差范围）",
+        body: "模拟只跑了几百上千局，结果一定带一点随机运气波动。±95% CI 就是「真值有 95% 把握落在这个误差范围内」。",
+        example: "怎么看：如果写成 +9.7 ± 7.2pp，区间是 [+2.5pp, +16.9pp]，整段都在 0 以上 → 稳稳真强！如果是 +2.5 ± 5.3pp（区间 -2.8 ~ +7.8pp 跨过了 0）→ 有正向苗头，但还没法 100% 拍板。"
+      },
+      ow: {
+        title: "同层去偏置 Δ通关（OW / 重叠加权）",
+        body: "只拿「在同一个楼层段第一次刷出这张牌」的两拨人对比：一拨当时选了它，一拨当时没选它，再按各楼层加权消除偏差。",
+        example: "为什么要去偏置：三幕才出的稀有卡，能活到三幕摸到它的牌组本来就很强，直接看「持有胜率」会虚高（幸存者偏置）。去偏置后才能挤干水分看真贡献！"
+      },
+      ess: {
+        title: "ESS（有效样本量）",
+        body: "衡量「拿了它」和「没拿它」两拨对比样本加起来到底够不够扎实。一边样本极少时，ESS 会自动变小提醒你别轻信。",
+        example: "例子：击碎绝望刷出过 613 次，但只被抓了 3 次，两拨极度不均衡，ESS 只有 6，数字全是运气噪声！本看板规定 ESS < 35 一律标「数据不足」。"
+      },
+      paired: {
+        title: "配对反事实 Δ通关（Take vs Skip）",
+        body: "就像平行宇宙读档：在完全同一局、同一层、同一副牌组停下来存个档，A 宇宙强行塞 1 张未升级该牌，B 宇宙点击跳过，两个宇宙用相同策略和外部遭遇往下打完全局，算胜率差。",
+        example: "怎么读：归火圣夜巡礼 Take 214/240 胜 vs Skip 200/240 胜 → Δ通关 +5.8 ± 5.6pp，说明白拿一张巡礼净抬 5.8 个百分点！"
+      },
+      pick: {
+        title: "抓取率（选牌次数 ÷ 供选次数）",
+        body: "这张牌在战斗奖励三选一里出现时，正常玩家策略有多大概率选走它。反映的是「玩家/AI 有多想抓它」，不直接等于强度！",
+        example: "反面教材：焚身抓取率高达 63.3%，但同层去偏置 Δ通关却是 -11.6pp——属于看着很香、实际容易把人烧死的「陷阱高抓牌」。"
+      },
+      heldwin: {
+        title: "持有胜率（最终牌组带这张牌的局的通关率）",
+        body: "所有打完时牌组里有这张牌的对局里，最后赢了多少。注意它混杂了「活到后期才摸到它」的幸存者偏置，只能当参考，看真强弱请优先看右侧的「同层去偏置 Δ通关」和「配对 Δ通关」。",
+        example: "例子：还魂诗持有胜率高达 97.1%，但一共只在 34 局里出现过（且多为后期/巡礼顺风局），ESS 仅 16，不能据此判定它无敌。"
+      },
+      playrate: {
+        title: "打出/抽到（总打出 + 自动打出次数 ÷ 正常抽到次数）",
+        body: "反映这张牌抽上手之后到底好不好打出去、会不会经常卡手。因为有些牌会自己回手或自动打出，所以允许超过 100%！",
+        example: "例子：复燃 709%（燃火时反复从抽/弃牌堆自动回手 0 费打）、最强之名 28.9%（特意捏着等斩杀才打，绝不白消耗）。"
+      },
+      sl: {
+        title: "SL=1 与 SL=0（模拟真人读档）",
+        body: "SL=0 代表打输了直接认命；SL=1 模拟真实玩家习惯——每场战斗允许 1 次读档机会，当普通玩家因偶发微误判打死或残血崩盘时，回档到本战开局切换「深思最优解模式」重打一次。",
+        example: "效果：SL 把原版铁甲通关率从 19.6% 提到 28.7%（+9.1pp），把玛薇卡从 71.4% 提到 83.1%（+11.7pp）。"
+      },
+      ablation: {
+        title: "消融实验（Ablation / 拆零件控制变量）",
+        body: "用 600 颗完全一样的地图和怪物种子，每次只关掉 1 个机制（比如只关掉首回合燃火，或只把 99 血降成 80 血），其余全部不动，精确测出单个机制值多少个百分点。",
+        example: "结论：99→80 血值 -10.2pp（无 SL 高达 -17.1pp），首回合燃火值 -4.2pp，自然熄火吃圣火竞技值 -1.2pp。"
+      }
+    };
+
+    const CARD_NOTES = {
+      PyroArchonForm: "全池第一大核：84.5% 高抓 + 显著强正向 (+11.0pp)，3→2 费后几乎所有流派都能兜底成长。",
+      NameOfHumanity: "熄燃引擎第一大腿：燃火抽 1 + 熄火返 1 费，强正向 (+9.7pp)，撑起熄燃流 90.8% 通关率。",
+      NightsoulForging: "0 费迸发 5 抽 2(3) + 熄火返能，ESS 高达 808 仍稳定 +4.5 ± 4.4pp 强正向。",
+      HeroesPilgrimage: "配对反事实全场第 1 (+5.8pp)，持有通关 92.4%。三幕长战 Boss 环境里集齐六部族收益极高。",
+      StrongestName: "v0.2.04 重做精准达标：132 局持有均攒 +3.77 永久力量（最高 +11），不需加硬上限。",
+      BlazingReckoning: "虽已削至 1× 战斗自伤，因整局跨战累计均值仍达 113.5（P90=186，最高 291），配对反事实第 2 (+2.9pp)。",
+      SelfImmolation: "典型陷阱牌：高抓率 63.3%，但同层去偏置 -11.6pp、配对 -6.7pp。未升级每回合掉 2 血在 48 层三幕长战里太伤。",
+      NingningXiuxiu: "塞燃素稀释症最重 (-13.6pp)：每回合往牌库洗 2 张燃素，三幕高压 Boss 战极易抽一手的燃素没挡暴毙。",
+      EndlessTrack: "每次洗牌塞 3(5) 张燃素，同属牌库稀释拖胜率 (-9.7pp)。",
+      EngineRoar: "1 费塞 2 燃素，前期空过且后期稀释 (-8.0pp)。",
+      AllFlameArmament: "X 费塞 2X 燃素，同样受牌库稀释拖累 (-7.4pp)。",
+      Drift: "彻底平反：45.9% 抓取率、持有胜率 86.3%，熄燃流与驰轮车双栖润滑神器；盲插无配合卡组才略稀释 (-2.5pp)。",
+      ShatterDespair: "⚠️ 配对 -47.9pp 为当前 AI 单次沙箱抽牌乐观开大的评估缺陷，勿直接当作真实弱度！",
+      EmergencyBrake: "驰轮车过渡防御拼图，助推驰轮车流派通关率冲上 81.6%；单张强插厚牌堆略显平庸。",
+      Fishtail: "驰轮车群体清杂拼图，在车牌组内流畅好用，裸插非车组略弱。",
+      RazorOvertake: "极顺手的过牌+车牌攻击，打出率高达 90.6%，配对 0.0pp 健康平衡。",
+      SunfallSlash: "削至 3 费 + 1.5X 后彻底回归健康大锤（配对 0.0pp），不再无脑毁灭平衡。",
+      SunsFall: "重做为 2 费每 10 夜魂多打 1 次后完全不超标，在非高夜魂卡组略显卡手 (-4.6pp)。",
+      ScorchedEarth: "精准对策多段怪（如蜂群 3×7 零伤接住），裸插面对单段/Artifact Boss 偏慢 (-4.2pp)。",
+      UndyingEmbers: "削成 6/9 后仍是熄燃流优质主力 (+4.5pp)，但已不再一家独大。",
+      DeathsThreshold: "实际回血换等量格挡，机制健康稳健 (+2.8pp)。",
+      SacredFlameLegacy: "3 选 1 入手置 0 费，灵活有趣且完全不破坏平衡（配对 -0.8pp）。"
+    };
+
+    const RARITY_CN = { C: "普通", U: "罕见", R: "稀有" };
+    const TYPE_CN = { A: "攻击", S: "技能", P: "能力" };
+
+    // State
+    let state = {
+      tab: "cards",
+      preset: "all",
+      search: "",
+      rarity: "ALL",
+      type: "ALL",
+      cost: "ALL",
+      showDesc: true,
+      minEss: 0,
+      sortKey: "ow",
+      sortDir: "desc",
+      compare: [],
+      hideDespair: true
+    };
+
+    // Helpers
+    const fmtPp = (v, ci) => {
+      if (v === null || v === undefined) return "—";
+      const s = (v > 0 ? "+" : "") + v.toFixed(1);
+      return ci != null ? `${s}±${ci.toFixed(1)}pp` : `${s}pp`;
+    };
+
+    function badgeForEvidence(ev) {
+      if (ev === "强正向证据") return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--background)] border border-[var(--success)] text-[var(--success)]">${ev}</span>`;
+      if (ev === "正向倾向") return `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">${ev}</span>`;
+      if (ev === "疑似偏弱") return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--background)] border border-[var(--error)] text-[var(--error)]">${ev}</span>`;
+      if (ev === "偏弱倾向") return `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">${ev}</span>`;
+      if (ev === "数据不足") return `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${ev}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">${ev}</span>`;
+    }
+
+    function formatEffectHtml(tx) {
+      const esc = tx.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return esc.replace(/(\d+(?:\.\d+)?\(\d+(?:\.\d+)?X?\)|X\(1\.5X\)|2X\(2\(X\+1\)\)|5X\(5\(X\+1\)\)|\d+→\d+)/g,
+        '<strong class="font-mono text-[var(--foreground)]">$1</strong>');
+    }
+
+    function costBadge(cs) {
+      const isUpg = cs.includes("→");
+      const cls = isUpg
+        ? "border-[var(--success)] text-[var(--success)] font-bold"
+        : cs === "0" ? "border-[var(--primary)] text-[var(--primary)] font-bold"
+        : "border-[var(--border)] text-[var(--foreground)] font-bold";
+      return `<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md border bg-[var(--background)] font-mono text-[11px] leading-none ${cls}">${cs}费</span>`;
+    }
+
+    function keywordPills(kw, includeNoGen = false) {
+      if (!kw || !kw.length) return "";
+      return kw.filter(k => includeNoGen || k !== "不随机生成").map(k => {
+        const cls = k === "驰轮车"
+          ? "border-[var(--primary)] text-[var(--primary)]"
+          : k === "消耗"
+          ? "border-[var(--warning)] text-[var(--warning)]"
+          : "border-[var(--border)] text-[var(--muted-foreground)]";
+        return `<span class="text-[10px] px-1 py-px rounded border ${cls}">${k}</span>`;
+      }).join("");
+    }
+
+    function rarityBadge(r) {
+      const cls = r === "R" ? "text-[var(--warning)] border-[var(--warning)]"
+        : r === "U" ? "text-[var(--primary)] border-[var(--primary)]"
+        : "text-[var(--muted-foreground)] border-[var(--border)]";
+      return `<span class="px-1.5 py-0.5 rounded border text-xs ${cls}">${RARITY_CN[r]}</span>`;
+    }
+
+    function showTerm(key) {
+      const t = TERMS[key];
+      if (!t) return;
+      document.getElementById("term-banner-title").textContent = t.title;
+      document.getElementById("term-banner-body").textContent = t.body;
+      document.getElementById("term-banner-example").textContent = t.example;
+      const b = document.getElementById("term-banner");
+      b.classList.remove("hidden");
+      b.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    // Tabs
+    function switchTab(name) {
+      state.tab = name;
+      ["cards", "paired", "macro", "glossary"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.classList.toggle("tab-active", active);
+        if (!active) btn.classList.add("bg-[var(--background)]");
+        else btn.classList.remove("bg-[var(--background)]");
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("btn-jump-glossary").addEventListener("click", () => switchTab("glossary"));
+    document.getElementById("term-banner-close").addEventListener("click", () => {
+      document.getElementById("term-banner").classList.add("hidden");
+    });
+    document.addEventListener("click", e => {
+      const q = e.target.closest(".term-q");
+      if (q) {
+        e.stopPropagation();
+        showTerm(q.dataset.term);
+      }
+    });
+
+    // Filtering & Sorting Cards
+    function getFilteredCards() {
+      const q = state.search.trim().toLowerCase();
+      return DATA.cards.filter(c => {
+        if (state.preset === "strong" && !(c.ev === "强正向证据" || c.ev === "正向倾向")) return false;
+        if (state.preset === "weak" && !(c.ev === "疑似偏弱" || c.ev === "偏弱倾向")) return false;
+        if (state.preset === "reworked" && !c.rw) return false;
+        if (state.preset === "vehicle" && !c.veh) return false;
+        if (state.preset === "paired" && c.pd === null) return false;
+        if (state.preset === "lowess" && c.ess >= 35) return false;
+        if (state.rarity !== "ALL" && c.r !== state.rarity) return false;
+        if (state.type !== "ALL" && c.t !== state.type) return false;
+        if (state.cost === "0" && c.cn !== 0) return false;
+        if (state.cost === "1" && c.cn !== 1) return false;
+        if (state.cost === "2" && c.cn !== 2) return false;
+        if (state.cost === "3+" && !(c.cn >= 3 && c.cn < 99)) return false;
+        if (state.cost === "X" && c.cn !== 99) return false;
+        if (c.ess < state.minEss) return false;
+        if (q && !(
+          c.n.toLowerCase().includes(q) ||
+          c.id.toLowerCase().includes(q) ||
+          c.tx.toLowerCase().includes(q) ||
+          c.kw.some(k => k.toLowerCase().includes(q)) ||
+          (c.cs + "费").toLowerCase().includes(q) ||
+          RARITY_CN[c.r].includes(q) ||
+          TYPE_CN[c.t].includes(q)
+        )) return false;
+        return true;
+      }).sort((a, b) => {
+        const k = state.sortKey;
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        let va = a[k], vb = b[k];
+        if (va === null || va === undefined) return 1;
+        if (vb === null || vb === undefined) return -1;
+        if (typeof va === "string") return va.localeCompare(vb, "zh-CN") * dir;
+        return (va - vb) * dir;
+      });
+    }
+
+    function renderCardsTable() {
+      const rows = getFilteredCards();
+      document.getElementById("table-count").textContent = `显示 ${rows.length} / ${DATA.cards.length} 张牌`;
+
+      // Update sort indicators
+      document.querySelectorAll(".th-sort").forEach(th => {
+        const ind = th.querySelector(".sort-ind");
+        if (!ind) return;
+        ind.textContent = th.dataset.sort === state.sortKey ? (state.sortDir === "asc" ? "▲" : "▼") : "";
+      });
+
+      const tbody = document.getElementById("cards-tbody");
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-[var(--muted-foreground)]">没有符合当前筛选条件的卡牌，试试调低 ESS 滑块或点「重置」吧。</td></tr>`;
+        return;
+      }
+
+      const maxAbs = 16;
+      tbody.innerHTML = rows.map(c => {
+        const checked = state.compare.includes(c.id) ? "checked" : "";
+        const val = c.ow;
+        const muted = c.ess < 35;
+        let barHtml = `<span class="text-[var(--muted-foreground)]">—</span>`;
+        if (val !== null) {
+          const pct = Math.min(50, (Math.abs(val) / maxAbs) * 50);
+          const colorCls = muted ? "bg-[var(--muted-foreground)] opacity-40" : (val >= 0 ? "bar-pos" : "bar-neg");
+          const leftPct = val >= 0 ? 50 : 50 - pct;
+          const txtCls = muted ? "text-[var(--muted-foreground)]" : (val > 0 ? "text-[var(--success)] font-semibold" : val < 0 ? "text-[var(--error)] font-semibold" : "");
+          barHtml = `
+            <div class="flex items-center gap-2">
+              <div class="relative w-20 h-2.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] shrink-0 overflow-hidden">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--border)]"></div>
+                <div class="absolute top-0 bottom-0 rounded-full ${colorCls}" style="left:${leftPct.toFixed(1)}%;width:${Math.max(2, pct).toFixed(1)}%"></div>
+              </div>
+              <span class="font-mono tabular-nums whitespace-nowrap ${txtCls}">${fmtPp(c.ow, c.ci)}</span>
+            </div>`;
+        }
+        const pdHtml = c.pd === null
+          ? `<span class="text-[var(--muted-foreground)]">—</span>`
+          : `<span class="font-mono tabular-nums ${c.id === 'ShatterDespair' ? 'text-[var(--warning)]' : c.pd > 0 ? 'text-[var(--success)] font-semibold' : c.pd < -4 ? 'text-[var(--error)]' : ''}">${fmtPp(c.pd, c.pci)}${c.id === 'ShatterDespair' ? '*' : ''}</span>`;
+
+        const tags = `${c.rw ? '<span class="text-[10px] px-1 py-px rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">重做</span>' : ''}${keywordPills(c.kw, false)}`;
+        const descHtml = state.showDesc
+          ? `<div class="text-[11px] leading-snug text-[var(--muted-foreground)] mt-1 whitespace-normal max-w-[360px]">${formatEffectHtml(c.tx)}</div>`
+          : `<div class="text-[11px] font-mono text-[var(--muted-foreground)]">${c.id}</div>`;
+
+        return `
+          <tr class="row-hover cursor-pointer transition-colors align-top" data-card-id="${c.id}">
+            <td class="py-2.5 px-2.5 text-center" onclick="event.stopPropagation()">
+              <input type="checkbox" class="cmp-chk accent-[var(--primary)]" data-id="${c.id}" ${checked} />
+            </td>
+            <td class="py-2 px-2.5 min-w-[260px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-[var(--foreground)]">${c.n}</span>
+                ${tags}
+              </div>
+              ${descHtml}
+            </td>
+            <td class="py-2 px-2 whitespace-nowrap">
+              <div class="flex flex-col items-start gap-1">
+                ${costBadge(c.cs)}
+                <div class="flex items-center gap-1">${rarityBadge(c.r)}<span class="text-[var(--muted-foreground)]">${TYPE_CN[c.t]}</span></div>
+              </div>
+            </td>
+            <td class="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+              <div>${c.pp.toFixed(1)}%</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${c.pk}/${c.o}</div>
+            </td>
+            <td class="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+              <div>${c.hw.toFixed(1)}%</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${c.hr}局</div>
+            </td>
+            <td class="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">${c.pr.toFixed(1)}%</td>
+            <td class="py-2 px-3">${barHtml}</td>
+            <td class="py-2 px-2.5 text-right font-mono tabular-nums ${c.ess < 35 ? 'text-[var(--muted-foreground)]' : ''}">${c.ess}</td>
+            <td class="py-2 px-2.5 text-right whitespace-nowrap">${pdHtml}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">${badgeForEvidence(c.ev)}</td>
+          </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("tr[data-card-id]").forEach(tr => {
+        tr.addEventListener("click", () => openCardModal(tr.dataset.cardId));
+      });
+      tbody.querySelectorAll(".cmp-chk").forEach(chk => {
+        chk.addEventListener("change", () => toggleCompare(chk.dataset.id, chk.checked));
+      });
+    }
+
+    function toggleCompare(id, add) {
+      if (add) {
+        if (state.compare.length >= 4) state.compare.shift();
+        if (!state.compare.includes(id)) state.compare.push(id);
+      } else {
+        state.compare = state.compare.filter(x => x !== id);
+      }
+      renderCompareTray();
+      renderCardsTable();
+    }
+
+    function renderCompareTray() {
+      const tray = document.getElementById("compare-tray");
+      const grid = document.getElementById("compare-grid");
+      if (state.compare.length === 0) {
+        tray.classList.add("hidden");
+        return;
+      }
+      tray.classList.remove("hidden");
+      grid.innerHTML = state.compare.map(id => {
+        const c = DATA.cards.find(x => x.id === id);
+        return `
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-2.5 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold">${c.n}</span>
+              <button onclick="toggleCompare('${c.id}', false)" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">×</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1">${costBadge(c.cs)} ${rarityBadge(c.r)}<span class="text-[var(--muted-foreground)]">${TYPE_CN[c.t]}</span> ${badgeForEvidence(c.ev)}</div>
+            <div class="text-[11px] leading-snug text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--card-border)] rounded p-1.5">${formatEffectHtml(c.tx)}${c.kw.length ? `<div class="flex flex-wrap gap-1 mt-1">${keywordPills(c.kw, false)}</div>` : ''}</div>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 font-mono tabular-nums">
+              <span class="text-[var(--muted-foreground)]">抓取率</span><span class="text-right">${c.pp}%</span>
+              <span class="text-[var(--muted-foreground)]">持有胜率</span><span class="text-right">${c.hw}%</span>
+              <span class="text-[var(--muted-foreground)]">去偏置Δ</span><span class="text-right">${fmtPp(c.ow, c.ci)}</span>
+              <span class="text-[var(--muted-foreground)]">配对Δ</span><span class="text-right">${fmtPp(c.pd, c.pci)}</span>
+              <span class="text-[var(--muted-foreground)]">ESS</span><span class="text-right">${c.ess}</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Card Detail Modal
+    function openCardModal(id) {
+      const c = DATA.cards.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("m-title").textContent = c.n;
+      document.getElementById("m-id").textContent = `${c.id} · ${c.cs}费 · ${RARITY_CN[c.r]} · ${TYPE_CN[c.t]}${c.veh ? ' · 驰轮车' : ''}${c.rw ? ' · v0.2.04 重点重做' : ''}`;
+      document.getElementById("m-badges").innerHTML = badgeForEvidence(c.ev);
+
+      let plainSummary = "";
+      if (c.ess < 35) {
+        plainSummary = `这张牌在 2,000 局里有效对比样本太少（ESS=${c.ess}），胜率差会受到极大运气波动，暂时不能下定论。`;
+      } else if (c.ow !== null) {
+        const lo = (c.ow - c.ci).toFixed(1), hi = (c.ow + c.ci).toFixed(1);
+        const verb = c.ow >= 0 ? `拉高约 ${c.ow.toFixed(1)} 个百分点` : `拉低约 ${Math.abs(c.ow).toFixed(1)} 个百分点`;
+        plainSummary = `在同楼层首次刷出它时，选走这张牌比没选它平均把通关率<strong>${verb}</strong>（95% 把握落在 ${lo}pp ~ ${hi}pp 之间，有效样本 ESS=${c.ess}）。`;
+      }
+
+      let specialHtml = "";
+      if (id === "StrongestName") {
+        const sp = DATA.special.StrongestName;
+        specialHtml = `<div class="rounded-lg border border-[var(--success)] bg-[var(--background)] p-3 space-y-1">
+          <div class="font-bold text-[var(--success)]">最强之名专项遥测（132 局持有）</div>
+          <div>每局平均攒出 <strong>+${sp.avg_perm_str.toFixed(2)} 永久力量</strong>（最高单局 <strong>+${sp.max_perm_str}</strong>），精准落在 ≤4 警戒线内；打出/抽到仅 ${c.pr}%，说明 AI 严格遵守了“能斩杀再打、绝不白消耗”。</div>
+        </div>`;
+      } else if (id === "BlazingReckoning") {
+        const sp = DATA.special.BlazingReckoning;
+        specialHtml = `<div class="rounded-lg border border-[var(--warning)] bg-[var(--background)] p-3 space-y-1">
+          <div class="font-bold text-[var(--warning)]">炽热清算专项遥测（269 局持有）</div>
+          <div>整局跨战累计战斗自伤均值 <strong>${sp.avg_run_self_dmg.toFixed(1)}</strong> · P90 高达 <strong>${sp.p90_run_self_dmg}</strong> · 最高 <strong>${sp.max_run_self_dmg}</strong>，打出率高达 ${c.pr}%。</div>
+        </div>`;
+      } else if (id === "ShatterDespair") {
+        const sp = DATA.special.ShatterDespair;
+        specialHtml = `<div class="rounded-lg border border-[var(--warning)] bg-[var(--background)] p-3 space-y-1">
+          <div class="font-bold text-[var(--warning)]">击碎绝望特别说明</div>
+          <div>持有 20 局均触发 SL ${sp.avg_sl_triggers.toFixed(2)} 次、救活 ${sp.avg_sl_rescues.toFixed(2)} 次。配对实验的 -47.9pp 主因是评估器单次沙箱乐观开大，不代表真实强度。</div>
+        </div>`;
+      }
+
+      const pairedHtml = c.pd !== null ? `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1">
+          <div class="font-bold">配对反事实实验（同状态 240 组 Take vs Skip）</div>
+          <div class="grid grid-cols-3 gap-2 font-mono tabular-nums pt-1">
+            <div><span class="text-[var(--muted-foreground)] block">Take 胜场</span><strong>${c.ptw} / 240</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">Skip 胜场</span><strong>${c.psw} / 240</strong></div>
+            <div><span class="text-[var(--muted-foreground)] block">净 Δ通关</span><strong>${fmtPp(c.pd, c.pci)}</strong></div>
+          </div>
+        </div>` : "";
+
+      const noteHtml = CARD_NOTES[id] ? `
+        <div class="rounded-lg border border-[var(--primary)] bg-[var(--background)] p-3 space-y-1">
+          <div class="font-bold text-[var(--primary)]">爱丽丝策划点评</div>
+          <div class="leading-relaxed">${CARD_NOTES[id]}</div>
+        </div>` : "";
+
+      const helperNotes = [];
+      if (c.tx.includes("燃素")) helperNotes.push("衍生「燃素」：0费消耗，获得 5 点夜魂、抽 1 张牌、回复 1(2) 点生命（每回合完整触发上限 9 次，焚耀千阳 18 次）。");
+      if (c.id === "HeroesPilgrimage") helperNotes.push("六大部族（均为2费能力）：流泉之众(回血抽牌)、回声之子(战内全牌升级)、烟谜主(弃牌堆0费拿牌)、悬木人(+5敏捷+3张0费技能)、沃陆之邦(+5力量+3张0费攻击)、花羽会(大量燃素+夜魂)；集齐后触发 0 费「众志成城」打出全能力。");
+      const effectBoxHtml = `
+        <div class="rounded-lg border border-[var(--primary)] bg-[var(--background)] p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-[var(--primary)]">牌面效果</span>
+              ${costBadge(c.cs)}
+              ${rarityBadge(c.r)}
+              <span class="text-[var(--muted-foreground)]">${TYPE_CN[c.t]}</span>
+              ${keywordPills(c.kw, true)}
+            </div>
+            <span class="text-[11px] text-[var(--muted-foreground)]">括号内为升级后数值</span>
+          </div>
+          <div class="text-xs sm:text-sm leading-relaxed text-[var(--foreground)]">${formatEffectHtml(c.tx)}</div>
+          ${helperNotes.length ? `<div class="text-[11px] text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-1.5 space-y-1">${helperNotes.map(n => `<div>• ${n}</div>`).join("")}</div>` : ""}
+        </div>`;
+
+      document.getElementById("m-body").innerHTML = `
+        ${effectBoxHtml}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-2.5">
+            <div class="text-[var(--muted-foreground)]">抓取率</div>
+            <div class="text-base font-bold font-mono tabular-nums">${c.pp}%</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">${c.pk} / ${c.o} 供选</div>
+          </div>
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-2.5">
+            <div class="text-[var(--muted-foreground)]">持有胜率</div>
+            <div class="text-base font-bold font-mono tabular-nums">${c.hw}%</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">${c.hr} 局持有</div>
+          </div>
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-2.5">
+            <div class="text-[var(--muted-foreground)]">打出 / 抽到</div>
+            <div class="text-base font-bold font-mono tabular-nums">${c.pr}%</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">${c.pl} / ${c.dr}</div>
+          </div>
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-2.5">
+            <div class="text-[var(--muted-foreground)]">同层去偏置 Δ</div>
+            <div class="text-base font-bold font-mono tabular-nums">${fmtPp(c.ow)}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">±${c.ci}pp · ESS ${c.ess}</div>
+          </div>
+        </div>
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-3 leading-relaxed">
+          <div class="font-bold mb-1">人话翻译这组数字</div>
+          <div>${plainSummary}</div>
+        </div>
+        ${pairedHtml}
+        ${specialHtml}
+        ${noteHtml}
+      `;
+      document.getElementById("card-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("m-close").addEventListener("click", () => {
+      document.getElementById("card-modal").classList.add("hidden");
+    });
+    document.getElementById("card-modal").addEventListener("click", e => {
+      if (e.target.id === "card-modal") document.getElementById("card-modal").classList.add("hidden");
+    });
+
+    // Tab 2: Paired Chart
+    function renderPaired() {
+      const items = DATA.cards.filter(c => c.pd !== null && (!state.hideDespair || c.id !== "ShatterDespair"))
+        .sort((a, b) => b.pd - a.pd);
+      const maxAbs = state.hideDespair ? 10 : 50;
+      document.getElementById("paired-chart").innerHTML = items.map(c => {
+        const pct = Math.min(50, (Math.abs(c.pd) / maxAbs) * 50);
+        const leftPct = c.pd >= 0 ? 50 : 50 - pct;
+        const barCls = c.id === "ShatterDespair" ? "bar-mid" : c.pd > 0 ? "bar-pos" : c.pd < -4 ? "bar-neg" : "bg-[var(--muted-foreground)]";
+        const txtCls = c.id === "ShatterDespair" ? "text-[var(--warning)]" : c.pd > 0 ? "text-[var(--success)] font-bold" : c.pd < -4 ? "text-[var(--error)] font-bold" : "";
+        return `
+          <div class="grid grid-cols-12 items-center gap-2 py-2 px-2.5 rounded-lg border border-transparent hover:border-[var(--card-border)] row-hover cursor-pointer text-xs" onclick="openCardModal('${c.id}')">
+            <div class="col-span-12 sm:col-span-5 min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${costBadge(c.cs)}
+                <span class="font-semibold">${c.n}</span>
+                <span class="text-[11px] text-[var(--muted-foreground)]">${RARITY_CN[c.r]}·${TYPE_CN[c.t]}</span>
+                ${keywordPills(c.kw, false)}
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${formatEffectHtml(c.tx)}</div>
+            </div>
+            <div class="col-span-7 sm:col-span-4">
+              <div class="relative h-4 rounded-full bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--border)]"></div>
+                <div class="absolute top-0.5 bottom-0.5 rounded-full ${barCls}" style="left:${leftPct.toFixed(1)}%;width:${Math.max(1.5, pct).toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div class="col-span-5 sm:col-span-3 flex items-center justify-end gap-2 font-mono tabular-nums whitespace-nowrap">
+              <span class="${txtCls}">${fmtPp(c.pd, c.pci)}</span>
+              <span class="text-[var(--muted-foreground)] hidden md:inline">${c.ptw} vs ${c.psw}</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Tab 3: Macro / Ablations / Archetypes
+    function renderMacro() {
+      const sumNames = {
+        "Ironclad A0 (SL=1)": "原版铁甲 A0 · 含 SL（校准尺 ✅）",
+        "Ironclad A0 (SL=0)": "原版铁甲 A0 · 无 SL",
+        "Mavuika v0.2.04 A0 (SL=1)": "玛薇卡 v0.2.04 · 含 SL",
+        "Mavuika v0.2.04 A0 (SL=0)": "玛薇卡 v0.2.04 · 无 SL"
+      };
+      document.getElementById("macro-summaries").innerHTML = DATA.summaries.map((s, idx) => {
+        const barCls = idx < 2 ? "bar-chart2" : "bar-chart1";
+        return `
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold">${sumNames[s.label] || s.label} <span class="font-normal text-[var(--muted-foreground)]">(N=${s.runs})</span></span>
+              <span class="font-mono tabular-nums font-bold">通关 ${s.win}% (±${s.ci}pp) · 均层 ${s.fl}/48</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-[var(--card)] border border-[var(--card-border)] overflow-hidden">
+              <div class="h-full rounded-full ${barCls}" style="width:${s.win}%"></div>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[var(--muted-foreground)] font-mono tabular-nums">
+              <span>到二幕 ${s.a2}%</span>
+              <span>到三幕 ${s.a3}%</span>
+              <span>纯无SL通关 ${s.nosl}%</span>
+              <span>胜局牌数 ${s.dk}</span>
+              <span>胜局精英 ${s.el}</span>
+              <span>SL 触发/救活 ${s.slt}/${s.slr}</span>
+              <span>${s.ms} ms/局</span>
+            </div>
+          </div>`;
+      }).join("");
+
+      const base = DATA.ablations[0].win;
+      const abNames = [
+        "现行基准（99血 + 首回合燃火 + 自然熄火吃圣火竞技）",
+        "消融 B：仅关掉「自然熄火吃圣火竞技」",
+        "消融 A：仅关掉「神之心首回合燃火计数」（保留 +10 夜魂）",
+        "消融 C：仅将「初始血量 99 → 80」（对齐铁甲血量）"
+      ];
+      const orderedAb = [DATA.ablations[0], DATA.ablations[2], DATA.ablations[1], DATA.ablations[3]];
+      document.getElementById("macro-ablations").innerHTML = orderedAb.map((a, i) => {
+        const diff = a.win - base;
+        const diffStr = i === 0 ? "基准线" : `${diff.toFixed(1)}pp`;
+        return `
+          <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 space-y-1.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold">${abNames[i]}</span>
+              <span class="font-mono tabular-nums">
+                SL=1: <strong>${a.win}%</strong> (<span class="${diff < -3 ? 'text-[var(--error)] font-bold' : 'text-[var(--muted-foreground)]'}">${diffStr}</span>)
+                · 无SL: <strong>${a.nosl}%</strong>
+              </span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[var(--card)] border border-[var(--card-border)] overflow-hidden">
+              <div class="h-full rounded-full ${i === 0 ? 'bar-chart1' : 'bar-chart3'}" style="width:${a.win}%"></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("macro-archetypes").innerHTML = DATA.archetypes.map(ar => `
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold">${ar.name}</span>
+            <span class="font-mono px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)]">${ar.share}% (${ar.runs}局)</span>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between font-mono tabular-nums">
+              <span class="text-[var(--muted-foreground)]">通关率</span>
+              <span class="font-bold ${ar.win >= 85 ? 'text-[var(--success)]' : ar.win < 50 ? 'text-[var(--error)]' : ''}">${ar.win}% (±${ar.ci}pp)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--card)] overflow-hidden">
+              <div class="h-full rounded-full ${ar.win >= 85 ? 'bar-pos' : ar.win < 50 ? 'bar-neg' : 'bar-chart1'}" style="width:${ar.win}%"></div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[var(--muted-foreground)] font-mono tabular-nums">
+            <span>均过层 ${ar.fl}/48</span>
+            <span>均牌数 ${ar.dk}</span>
+          </div>
+          <div class="text-[11px] text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-1.5">主要死因：${ar.deaths}</div>
+        </div>`).join("");
+    }
+
+    // Tab 4: Glossary & Interactive Toy
+    function renderGlossary() {
+      const order = ["delta", "ci", "ow", "ess", "paired", "pick", "heldwin", "playrate", "sl", "ablation"];
+      document.getElementById("glossary-grid").innerHTML = order.map(k => {
+        const t = TERMS[k];
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+            <h3 class="text-sm font-bold text-[var(--primary)]">${t.title}</h3>
+            <p class="leading-relaxed text-[var(--foreground)]">${t.body}</p>
+            <p class="leading-relaxed text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--card-border)] rounded-lg p-2.5">${t.example}</p>
+          </div>`;
+      }).join("");
+      updateGlossaryToy();
+    }
+
+    function updateGlossaryToy() {
+      const base = parseFloat(document.getElementById("g-base").value);
+      const delta = parseFloat(document.getElementById("g-delta").value);
+      const ci = parseFloat(document.getElementById("g-ci").value);
+      document.getElementById("g-base-val").textContent = `${base}%`;
+      document.getElementById("g-delta-val").textContent = `${delta > 0 ? "+" : ""}${delta.toFixed(1)}pp`;
+      document.getElementById("g-ci-val").textContent = `±${ci.toFixed(1)}pp`;
+      const newWin = Math.max(0, Math.min(100, base + delta));
+      const lo = delta - ci, hi = delta + ci;
+      let verdict = "", vCls = "";
+      if (lo > 0) { verdict = "强正向证据：整段误差区间都在 0 以上，95% 把握这张牌是真的能拉高胜率！"; vCls = "text-[var(--success)]"; }
+      else if (hi < 0) { verdict = "疑似偏弱：整段误差区间都在 0 以下，95% 把握这张牌确实在拖后腿！"; vCls = "text-[var(--error)]"; }
+      else { verdict = "跨过 0 线（中性 / 倾向）：虽然平均数看着有正负，但误差范围包住了 0，说明还没法 100% 排除运气波动。"; vCls = "text-[var(--warning)]"; }
+
+      document.getElementById("g-output").innerHTML = `
+        <div><strong>直接换算：</strong>拿牌前胜率 <span class="font-mono">${base.toFixed(1)}%</span> + <strong>Δ通关 ${delta > 0 ? "+" : ""}${delta.toFixed(1)}pp</strong> = 拿牌后胜率 <strong class="font-mono">${newWin.toFixed(1)}%</strong>（注意是直接加减，不是乘以百分比！）。</div>
+        <div><strong>真实波动区间：</strong>考虑运气误差 <strong>±${ci.toFixed(1)}pp</strong> 后，真实净影响大概率落在 <span class="font-mono font-bold">[${lo > 0 ? "+" : ""}${lo.toFixed(1)}pp, ${hi > 0 ? "+" : ""}${hi.toFixed(1)}pp]</span>。</div>
+        <div class="font-semibold ${vCls}">结论判定 → ${verdict}</div>`;
+    }
+
+    // Event bindings
+    document.getElementById("search-input").addEventListener("input", e => { state.search = e.target.value; renderCardsTable(); });
+    document.getElementById("filter-rarity").addEventListener("change", e => { state.rarity = e.target.value; renderCardsTable(); });
+    document.getElementById("filter-type").addEventListener("change", e => { state.type = e.target.value; renderCardsTable(); });
+    document.getElementById("filter-cost").addEventListener("change", e => { state.cost = e.target.value; renderCardsTable(); });
+    document.getElementById("toggle-desc").addEventListener("change", e => { state.showDesc = e.target.checked; renderCardsTable(); });
+    document.getElementById("filter-ess").addEventListener("input", e => {
+      state.minEss = parseInt(e.target.value, 10);
+      document.getElementById("filter-ess-val").textContent = state.minEss;
+      renderCardsTable();
+    });
+    document.getElementById("toggle-more-filters").addEventListener("click", () => {
+      document.getElementById("more-filters").classList.toggle("hidden");
+    });
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      state.preset = "all"; state.search = ""; state.rarity = "ALL"; state.type = "ALL"; state.cost = "ALL"; state.showDesc = true; state.minEss = 0; state.sortKey = "ow"; state.sortDir = "desc";
+      document.getElementById("search-input").value = "";
+      document.getElementById("filter-rarity").value = "ALL";
+      document.getElementById("filter-type").value = "ALL";
+      document.getElementById("filter-cost").value = "ALL";
+      document.getElementById("toggle-desc").checked = true;
+      document.getElementById("filter-ess").value = 0;
+      document.getElementById("filter-ess-val").textContent = "0";
+      document.querySelectorAll(".preset-pill").forEach(p => {
+        const act = p.dataset.preset === "all";
+        p.classList.toggle("pill-active", act);
+        p.classList.toggle("bg-[var(--background)]", !act);
+      });
+      renderCardsTable();
+    });
+    document.querySelectorAll(".preset-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        state.preset = pill.dataset.preset;
+        document.querySelectorAll(".preset-pill").forEach(p => {
+          const act = p === pill;
+          p.classList.toggle("pill-active", act);
+          p.classList.toggle("bg-[var(--background)]", !act);
+        });
+        renderCardsTable();
+      });
+    });
+    document.querySelectorAll(".th-sort").forEach(th => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        if (state.sortKey === k) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+        else { state.sortKey = k; state.sortDir = k === "n" || k === "r" || k === "cn" ? "asc" : "desc"; }
+        renderCardsTable();
+      });
+    });
+    document.getElementById("btn-clear-compare").addEventListener("click", () => {
+      state.compare = []; renderCompareTray(); renderCardsTable();
+    });
+    document.getElementById("paired-hide-despair").addEventListener("change", e => {
+      state.hideDespair = e.target.checked; renderPaired();
+    });
+    ["g-base", "g-delta", "g-ci"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateGlossaryToy);
+    });
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const rows = getFilteredCards();
+      const qCsv = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["卡名","ID","费用","稀有度","类型","词条","效果说明(括号为升级)","供选","抓取","抓取率%","持有局","持有胜率%","打出/抽到%","去偏置Δ通关pp","去偏置95CI","ESS","配对Δ通关pp","结论"];
+      const csv = [header.map(qCsv).join(","), ...rows.map(c => [
+        c.n, c.id, c.cs + "费", RARITY_CN[c.r], TYPE_CN[c.t], c.kw.join("/"), c.tx,
+        c.o, c.pk, c.pp, c.hr, c.hw, c.pr,
+        c.ow ?? "", c.ci ?? "", c.ess, c.pd ?? "", c.ev
+      ].map(qCsv).join(","))].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "mavuika_v0204_cards_filtered.csv"; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initial render
+    renderCardsTable();
+    renderPaired();
+    renderMacro();
+    renderGlossary();
+  </script>
+</body>
+</html>

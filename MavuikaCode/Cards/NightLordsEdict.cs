@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace Mavuika.MavuikaCode.Cards;
@@ -15,6 +16,9 @@ public class NightLordsEdict() : MavuikaCard(1, CardType.Power, CardRarity.Ancie
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Innate];
 
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<NightLordsEdictPower>(
@@ -24,7 +28,7 @@ public class NightLordsEdict() : MavuikaCard(1, CardType.Power, CardRarity.Ancie
     }
 }
 
-/// <summary>澶滀富鐨勬巿璁扮殑鑳藉姏鏈綋锛氭敼澶滈瓊涓婇檺涓庤幏鍙栭噺銆?/summary>
+/// <summary>夜主的授记的能力本体：改夜魂上限与获取量。</summary>
 public class NightLordsEdictPower : Powers.MavuikaPower, ISecondaryResourceHookListener
 {
     public override PowerType Type => PowerType.Buff;

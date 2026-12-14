@@ -42,6 +42,7 @@ public class NightsoulForging() : MavuikaCard(0, CardType.Skill, CardRarity.Unco
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish),
         EnergyHoverTip
     ];

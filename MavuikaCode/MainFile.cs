@@ -2,6 +2,7 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
 using STS2RitsuLib.Combat.SecondaryResources;
@@ -56,17 +57,21 @@ public partial class MainFile : Node
             BaseLib.Patches.UI.ExtraCombatUi.RegisterCombatUiElement(
                 (ui, player, combat) =>
                 {
-                    Logger.Info($"[Mavuika] combat ui factory called, character = {player.Character?.GetType().Name}");
+                    var isMavuika = player.Character is Mavuika.MavuikaCode.Character.Mavuika;
+                    var hasMavuikaInCombat = isMavuika
+                        || combat.Players.Any(p => p.Character is Mavuika.MavuikaCode.Character.Mavuika);
+                    Logger.Info($"[Mavuika] combat ui factory called, character = {player.Character?.GetType().Name}, hasMavuikaInCombat = {hasMavuikaInCombat}");
 
-                    if (player.Character is not Mavuika.MavuikaCode.Character.Mavuika)
+                    if (!hasMavuikaInCombat)
                     {
-                        Logger.Info("[Mavuika] not our character, skip nightsoul display");
+                        Logger.Info("[Mavuika] no Mavuika in combat, skip nightsoul display");
                         return null;
                     }
 
-                    var display = new UI.NightsoulDisplay().Setup(player);
+                    // 玛薇卡常驻显示夜魂条；非玛薇卡联机队友（如吃到炎花献礼的燃素）仅在夜魂 > 0 时动态显示临时夜魂条。
+                    var display = new UI.NightsoulDisplay().Setup(player, onlyShowWhenActive: !isMavuika);
                     ui.AddChild(display);
-                    Logger.Info("[Mavuika] nightsoul display created");
+                    Logger.Info($"[Mavuika] nightsoul display created (onlyShowWhenActive={!isMavuika})");
                     return display;
                 },
                 BaseLib.Patches.UI.ExtraCombatUi.CombatUiPositioning.None);
@@ -101,14 +106,13 @@ public partial class MainFile : Node
             {
                 try
                 {
-                    if (card is Cards.UnitedFront && card.IsUpgraded)
-                    {
-                        description = description.Replace("所有能力", "所有升级后的能力");
-                    }
+                    var isChinese = LocManager.Instance?.Language is "zhs" or "zht";
 
                     if (card is Cards.BurningHeart && card.Pile?.Type != PileType.Hand)
                     {
-                        description += "\n[gold]（可以被力量影响）[/gold]";
+                        description += isChinese
+                            ? "\n[gold]（可以被力量影响）[/gold]"
+                            : "\n[gold](Affected by Strength)[/gold]";
                     }
 
                     if (card.Type != CardType.Attack)
@@ -133,7 +137,9 @@ public partial class MainFile : Node
                         return;
                     }
 
-                    description += $"\n[gold]死生之炉[/gold]：打出时失去{cost}点生命。";
+                    description += isChinese
+                        ? $"\n[gold]死生之炉[/gold]：打出时失去{cost}点生命。"
+                        : $"\n[gold]Crucible of Life[/gold]: Lose {cost} HP when played.";
                 }
                 catch (Exception e)
                 {

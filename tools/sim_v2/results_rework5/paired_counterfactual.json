@@ -1,0 +1,57 @@
+[
+  {
+    "CardId": "HeroicFlame",
+    "CardName": "\u82F1\u6770\u4E4B\u7130",
+    "Pairs": 240,
+    "TakeWins": 209,
+    "SkipWins": 203,
+    "DeltaWinPp": 2.5,
+    "Ci95HalfPp": 5.034825718328988,
+    "DeltaFloor": 0.49166666666666664,
+    "DeltaNext3Hp": 0.3625
+  },
+  {
+    "CardId": "NingningXiuxiu",
+    "CardName": "\u5B81\u5B81\uFF0C\u4FEE\u4FEE",
+    "Pairs": 240,
+    "TakeWins": 208,
+    "SkipWins": 203,
+    "DeltaWinPp": 2.083333333333333,
+    "Ci95HalfPp": 4.970958780234767,
+    "DeltaFloor": 0.45,
+    "DeltaNext3Hp": -0.8416666666666667
+  },
+  {
+    "CardId": "EndlessTrack",
+    "CardName": "\u65E0\u5C3D\u8D5B\u9053",
+    "Pairs": 240,
+    "TakeWins": 201,
+    "SkipWins": 203,
+    "DeltaWinPp": -0.8333333333333334,
+    "Ci95HalfPp": 5.174769369626418,
+    "DeltaFloor": -0.15416666666666667,
+    "DeltaNext3Hp": -4.154166666666667
+  },
+  {
+    "CardId": "DeathbedBlaze",
+    "CardName": "\u6FD2\u6B7B\u71C3\u70E7",
+    "Pairs": 240,
+    "TakeWins": 194,
+    "SkipWins": 203,
+    "DeltaWinPp": -3.75,
+    "Ci95HalfPp": 5.088578358157902,
+    "DeltaFloor": 0.1125,
+    "DeltaNext3Hp": -4.770833333333333
+  },
+  {
+    "CardId": "SelfImmolation",
+    "CardName": "\u711A\u8EAB",
+    "Pairs": 240,
+    "TakeWins": 192,
+    "SkipWins": 203,
+    "DeltaWinPp": -4.583333333333333,
+    "Ci95HalfPp": 6.041338205855283,
+    "DeltaFloor": -0.025,
+    "DeltaNext3Hp": -5.333333333333333
+  }
+]

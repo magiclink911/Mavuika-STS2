@@ -1,12 +1,12 @@
 {
-  "MAVUIKA-HEART_OF_FIRE.title": "神之心·火",
-  "MAVUIKA-HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]。",
-  "MAVUIKA-HEART_OF_FIRE.flavor": "「为了愿望而步上巡礼，为了最强之名而云聚争斗……\n「最后为了梦在劫火中燃尽。\n「灰烬中如果留下了最初的心，那他就达成了原神的真实。」",
-  "MAVUIKA-BURNING_HEART_OF_FIRE.title": "燃烧的神之心·火",
-  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "在每场战斗开始时，获得[blue]10[/blue]点[gold]夜魂[/gold]；每[blue]1[/blue]点[gold]夜魂[/gold]提供的攻击增伤由[blue]1%[/blue]提升至[blue]1.5%[/blue]。",
-  "MAVUIKA-BURNING_HEART_OF_FIRE.flavor": "「火神从未独行。当归火燃遍长夜，无数代人的愿望便化作不熄的烈阳。」",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "焚曜千阳",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "在每场战斗开始时，将[blue]{Cards}[/blue]张「[gold]燃素[/gold]」洗入你的[gold]抽牌堆[/gold]。\n你每回合可使用「[gold]燃素[/gold]」的上限改为[blue]{Limit}[/blue]张。",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "「或许在深邃的长夜眼中，太阳也只不过是一颗黯淡的星辰，」\n「但冷酷而诡诈的命运啊，它唯一不曾夺走的东西便是希望。」",
-  "SEA_GLASS.MAVUIKA-MAVUIKA.title": "彩焰玻璃"
+  "MAVUIKA-HEART_OF_FIRE.title": "Pyro Gnosis",
+  "MAVUIKA-HEART_OF_FIRE.description": "At the start of combat, after drawing your opening hand, gain [blue]10[/blue] [gold]Nightsoul[/gold].",
+  "MAVUIKA-HEART_OF_FIRE.flavor": "\"For wishes they embark upon the pilgrimage, for the strongest name they clash in strife...\n\"And in the end, they burn to ash within the cataclysmic flame for their dreams.\n\"If the primal heart remains amid the embers, then they have attained the truth of Genshin.\"",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.title": "Blazing Pyro Gnosis",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "At the start of combat, after drawing your opening hand, gain [blue]10[/blue] [gold]Nightsoul[/gold]. Each [blue]1[/blue] [gold]Nightsoul[/gold] increases Attack damage by [blue]1.5%[/blue] instead of [blue]1%[/blue].",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.flavor": "\"The Pyro Archon never walks alone. When the returning flame illuminates the long night, the wishes of countless generations blaze as an undying sun.\"",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "A Thousand Blazing Suns",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "At the start of each combat, shuffle [blue]{Cards}[/blue] [gold]Phlogiston[/gold] into your [gold]Draw Pile[/gold].\nYour per-turn limit for [gold]Phlogiston[/gold] is increased to [blue]{Limit}[/blue].",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "\"Perhaps in the eyes of the deep, endless night, even the sun is merely a dim star.\"\n\"Yet cruel and treacherous fate—the one thing it has never been able to steal is hope.\"",
+  "SEA_GLASS.MAVUIKA-MAVUIKA.title": "Prismatic Flame Glass"
 }

@@ -4,8 +4,10 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
+using Mavuika.MavuikaCode.Cards;
 using Mavuika.MavuikaCode.Character;
 using Mavuika.MavuikaCode.Relics;
 using MegaCrit.Sts2.Core.Combat;
@@ -17,10 +19,11 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Enchantments;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Debug;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -37,8 +40,9 @@ internal static class MavuikaTestConsoleMountPatch
 }
 
 /// <summary>
-/// 玛薇卡测试版专属可视化控制台：按 F9 或点击左侧悬浮小按钮呼出，
-/// 提供卡牌入手、实时日志查看与一键打包到桌面、以及玛薇卡战斗快捷调试功能。
+/// 玛薇卡调试控制台（默认完全隐藏，仅按 F9 呼出 / 关闭，Esc 亦可关闭）：
+/// 同步全部 105 张现役玛薇卡卡牌（含驰轮车/先古/联机/衍生筛选）、实时日志查看与一键打包、
+/// 以及夜魂燃熄、自伤、流派、遗物、附魔与战斗动作序列帧实时调试功能。
 /// </summary>
 public partial class MavuikaTestConsole : CanvasLayer
 {
@@ -47,11 +51,14 @@ public partial class MavuikaTestConsole : CanvasLayer
     private const int TabDebug = 2;
 
     private const int FilterMavuikaAll = 0;
-    private const int FilterMavuikaTokens = 1;
-    private const int FilterAttack = 2;
-    private const int FilterSkill = 3;
-    private const int FilterPower = 4;
-    private const int FilterAllGame = 5;
+    private const int FilterFlamestrider = 1;
+    private const int FilterAncient = 2;
+    private const int FilterMultiplayer = 3;
+    private const int FilterTokens = 4;
+    private const int FilterAttack = 5;
+    private const int FilterSkill = 6;
+    private const int FilterPower = 7;
+    private const int FilterAllGame = 8;
 
     private const int LogFilterAll = 0;
     private const int LogFilterErrors = 1;
@@ -71,17 +78,14 @@ public partial class MavuikaTestConsole : CanvasLayer
     private static readonly Color TextMuted = new("B8A89E");
     private static readonly Color TextOk = new("87E89E");
     private static readonly Color TextWarn = new("FFD07B");
-    private static readonly Color TextErr = new("FF7A7A");
 
     private static MavuikaTestConsole? _instance;
 
     private Control _root = null!;
-    private Button _floatingBtn = null!;
     private ColorRect _backdrop = null!;
     private PanelContainer _window = null!;
     private Label _headerStateLabel = null!;
     private Label _statusLabel = null!;
-    private CheckBox _showFloatingCheck = null!;
 
     private readonly Button[] _tabButtons = new Button[3];
     private readonly Control[] _tabPanels = new Control[3];
@@ -91,7 +95,7 @@ public partial class MavuikaTestConsole : CanvasLayer
     private LineEdit _searchEdit = null!;
     private CheckBox _upgradeCheck = null!;
     private OptionButton _targetPileOption = null!;
-    private readonly Button[] _cardFilterButtons = new Button[6];
+    private readonly Button[] _cardFilterButtons = new Button[9];
     private VBoxContainer _cardListBox = null!;
     private Label _cardCountLabel = null!;
     private int _cardFilter = FilterMavuikaAll;
@@ -104,12 +108,6 @@ public partial class MavuikaTestConsole : CanvasLayer
 
     // Tab 3: 战斗调试
     private Label _debugInfoLabel = null!;
-
-    // Floating button drag state
-    private bool _draggingFloat;
-    private bool _dragMoved;
-    private Vector2 _dragStartMouse;
-    private Vector2 _dragStartPos;
 
     public static void EnsureMounted()
     {
@@ -138,7 +136,7 @@ public partial class MavuikaTestConsole : CanvasLayer
     {
         BuildUi();
         SetConsoleOpen(false);
-        SetStatus("玛薇卡测试控制台已就绪：按 F9 或点击左侧悬浮按钮打开。", isWarning: false);
+        SetStatus("玛薇卡调试控制台已就绪（默认隐藏，按 F9 随时呼出 / Esc 关闭）。", isWarning: false);
     }
 
     public override void _Input(InputEvent @event)
@@ -171,7 +169,6 @@ public partial class MavuikaTestConsole : CanvasLayer
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_root);
 
-        BuildFloatingButton();
         BuildMainWindow();
         SwitchTab(TabCards);
     }
@@ -237,83 +234,17 @@ public partial class MavuikaTestConsole : CanvasLayer
         var bg = primary ? AccentFlame : (active ? new Color("472A1C") : BtnNormal);
         var hover = primary ? AccentFlameHover : (active ? new Color("5A3624") : BtnHover);
         var border = primary || active ? BorderGold : BorderSubtle;
-        btn.AddThemeStyleboxOverride("normal", MakeBox(bg, border, 1, 6, 12, 6));
-        btn.AddThemeStyleboxOverride("hover", MakeBox(hover, BorderGold, 1, 6, 12, 6));
-        btn.AddThemeStyleboxOverride("pressed", MakeBox(hover, BorderGold, 2, 6, 12, 6));
-        btn.AddThemeStyleboxOverride("focus", MakeBox(bg, BorderGold, 1, 6, 12, 6));
-    }
-
-    private void BuildFloatingButton()
-    {
-        _floatingBtn = new Button
-        {
-            Text = "玛薇卡测试台 [F9]",
-            Position = new Vector2(16f, 152f),
-            CustomMinimumSize = new Vector2(168f, 34f),
-            Modulate = new Color(1f, 1f, 1f, 0.62f),
-            FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "左键打开玛薇卡测试控制台，按住左键可拖动位置（快捷键 F9）",
-        };
-        StyleButton(_floatingBtn, primary: false, active: true);
-        _floatingBtn.AddThemeFontSizeOverride("font_size", 14);
-        _floatingBtn.MouseEntered += () => _floatingBtn.Modulate = Colors.White;
-        _floatingBtn.MouseExited += () =>
-        {
-            if (!_draggingFloat)
-            {
-                _floatingBtn.Modulate = new Color(1f, 1f, 1f, 0.62f);
-            }
-        };
-        _floatingBtn.GuiInput += OnFloatingBtnGuiInput;
-        _root.AddChild(_floatingBtn);
-    }
-
-    private void OnFloatingBtnGuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left)
-        {
-            if (mb.Pressed)
-            {
-                _draggingFloat = true;
-                _dragMoved = false;
-                _dragStartMouse = GetViewport().GetMousePosition();
-                _dragStartPos = _floatingBtn.Position;
-            }
-            else
-            {
-                var wasMoved = _dragMoved;
-                _draggingFloat = false;
-                _dragMoved = false;
-                if (!wasMoved)
-                {
-                    SetConsoleOpen(!_window.Visible);
-                }
-            }
-            GetViewport().SetInputAsHandled();
-        }
-        else if (@event is InputEventMouseMotion && _draggingFloat)
-        {
-            var delta = GetViewport().GetMousePosition() - _dragStartMouse;
-            if (delta.LengthSquared() > 25f)
-            {
-                _dragMoved = true;
-            }
-
-            var vp = GetViewport().GetVisibleRect().Size;
-            var maxX = Math.Max(16f, vp.X - _floatingBtn.Size.X - 8f);
-            var maxY = Math.Max(16f, vp.Y - _floatingBtn.Size.Y - 8f);
-            _floatingBtn.Position = new Vector2(
-                Mathf.Clamp(_dragStartPos.X + delta.X, 8f, maxX),
-                Mathf.Clamp(_dragStartPos.Y + delta.Y, 8f, maxY));
-            GetViewport().SetInputAsHandled();
-        }
+        btn.AddThemeStyleboxOverride("normal", MakeBox(bg, border, 1, 6, 10, 5));
+        btn.AddThemeStyleboxOverride("hover", MakeBox(hover, BorderGold, 1, 6, 10, 5));
+        btn.AddThemeStyleboxOverride("pressed", MakeBox(hover, BorderGold, 2, 6, 10, 5));
+        btn.AddThemeStyleboxOverride("focus", MakeBox(bg, BorderGold, 1, 6, 10, 5));
     }
 
     private void BuildMainWindow()
     {
         _backdrop = new ColorRect
         {
-            Color = new Color(0f, 0f, 0f, 0.45f),
+            Color = new Color(0f, 0f, 0f, 0.48f),
             MouseFilter = Control.MouseFilterEnum.Stop,
             Visible = false,
         };
@@ -330,14 +261,14 @@ public partial class MavuikaTestConsole : CanvasLayer
         _window = new PanelContainer
         {
             Visible = false,
-            CustomMinimumSize = new Vector2(960f, 640f),
+            CustomMinimumSize = new Vector2(1020f, 670f),
             MouseFilter = Control.MouseFilterEnum.Stop,
         };
         _window.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _window.OffsetLeft = -480f;
-        _window.OffsetRight = 480f;
-        _window.OffsetTop = -320f;
-        _window.OffsetBottom = 320f;
+        _window.OffsetLeft = -510f;
+        _window.OffsetRight = 510f;
+        _window.OffsetTop = -335f;
+        _window.OffsetBottom = 335f;
         _window.AddThemeStyleboxOverride("panel", MakeBox(BgPanel, BorderGold, 2, 10, 16, 14));
         _root.AddChild(_window);
 
@@ -352,7 +283,7 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         var titleLabel = new Label
         {
-            Text = "玛薇卡测试控制台 · Beta",
+            Text = "玛薇卡调试控制台 [F9]",
         };
         titleLabel.AddThemeFontSizeOverride("font_size", 20);
         titleLabel.AddThemeColorOverride("font_color", TextGold);
@@ -362,19 +293,11 @@ public partial class MavuikaTestConsole : CanvasLayer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             HorizontalAlignment = HorizontalAlignment.Left,
+            ClipText = true,
         };
         _headerStateLabel.AddThemeFontSizeOverride("font_size", 14);
         _headerStateLabel.AddThemeColorOverride("font_color", TextMuted);
         header.AddChild(_headerStateLabel);
-
-        _showFloatingCheck = new CheckBox
-        {
-            Text = "显示悬浮按钮",
-            ButtonPressed = true,
-            FocusMode = Control.FocusModeEnum.None,
-        };
-        _showFloatingCheck.Toggled += pressed => _floatingBtn.Visible = pressed;
-        header.AddChild(_showFloatingCheck);
 
         var closeBtn = new Button
         {
@@ -398,7 +321,7 @@ public partial class MavuikaTestConsole : CanvasLayer
             {
                 Text = tabNames[i],
                 FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(120f, 34f),
+                CustomMinimumSize = new Vector2(124f, 34f),
             };
             btn.Pressed += () => SwitchTab(idx);
             tabBar.AddChild(btn);
@@ -453,7 +376,7 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         _searchEdit = new LineEdit
         {
-            PlaceholderText = "搜索中文牌名 / 英文名 / ID（如：炽热、还魂、燃素、落日）",
+            PlaceholderText = "搜索中文牌名 / 英文名 / 词条（如：英杰、无尽赛道、急刹、甩尾、驰轮车、联机）",
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClearButtonEnabled = true,
         };
@@ -470,20 +393,22 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         _targetPileOption = new OptionButton
         {
-            CustomMinimumSize = new Vector2(180f, 32f),
+            CustomMinimumSize = new Vector2(186f, 32f),
             FocusMode = Control.FocusModeEnum.None,
         };
         _targetPileOption.AddItem("加入手牌 (战斗)", 0);
         _targetPileOption.AddItem("加入牌组 (永久)", 1);
         _targetPileOption.AddItem("放到抽牌堆顶 (战斗)", 2);
+        _targetPileOption.AddItem("洗入抽牌堆 (战斗)", 3);
+        _targetPileOption.AddItem("加入弃牌堆 (战斗)", 4);
         StyleButton(_targetPileOption);
         topRow.AddChild(_targetPileOption);
 
         var filterRow = new HBoxContainer();
-        filterRow.AddThemeConstantOverride("separation", 6);
+        filterRow.AddThemeConstantOverride("separation", 5);
         root.AddChild(filterRow);
 
-        string[] filterNames = ["玛薇卡全卡", "衍生物", "攻击", "技能", "能力", "全游戏卡牌"];
+        string[] filterNames = ["玛薇卡全卡", "驰轮车", "先古", "联机", "衍生物", "攻击", "技能", "能力", "全游戏"];
         for (var i = 0; i < filterNames.Length; i++)
         {
             var idx = i;
@@ -492,6 +417,7 @@ public partial class MavuikaTestConsole : CanvasLayer
                 Text = filterNames[i],
                 FocusMode = Control.FocusModeEnum.None,
             };
+            btn.AddThemeFontSizeOverride("font_size", 13);
             btn.Pressed += () =>
             {
                 _cardFilter = idx;
@@ -641,31 +567,61 @@ public partial class MavuikaTestConsole : CanvasLayer
 
     private Control BuildDebugTab()
     {
-        var root = new VBoxContainer();
-        root.AddThemeConstantOverride("separation", 12);
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+
+        var root = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        root.AddThemeConstantOverride("separation", 10);
+        scroll.AddChild(root);
+
+        var infoPanel = new PanelContainer();
+        infoPanel.AddThemeStyleboxOverride("panel", MakeBox(BgRow, BorderSubtle, 1, 6, 10, 8));
+        root.AddChild(infoPanel);
 
         _debugInfoLabel = new Label
         {
             Text = "当前状态：未进入对局",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
+        _debugInfoLabel.AddThemeFontSizeOverride("font_size", 14);
         _debugInfoLabel.AddThemeColorOverride("font_color", TextGold);
-        root.AddChild(_debugInfoLabel);
+        infoPanel.AddChild(_debugInfoLabel);
 
-        AddDebugSection(root, "夜魂调试（战斗中）",
+        AddDebugSection(root, "夜魂与燃熄调试（战斗中）",
         [
-            ("夜魂 +20", () => DebugGainNightsoul(20)),
             ("夜魂 +5", () => DebugGainNightsoul(5)),
+            ("夜魂 +20", () => DebugGainNightsoul(20)),
             ("夜魂拉满", DebugFillNightsoul),
-            ("夜魂清零（触发熄火）", DebugClearNightsoul),
+            ("夜魂清零（熄火）", DebugClearNightsoul),
+            ("一键燃火→熄火", DebugCycleIgniteExtinguish),
         ]);
 
-        AddDebugSection(root, "能量、抽牌与生命（战斗中）",
+        AddDebugSection(root, "能量、抽牌与炙魂自伤（战斗中）",
         [
             ("能量 +3", () => DebugGainEnergy(3)),
             ("抽 3 张牌", () => DebugDrawCards(3)),
-            ("自伤 -10 血", () => DebugLoseHp(10)),
-            ("自伤 -3 血", () => DebugLoseHp(3)),
+            ("自伤 -4 血", () => DebugSelfDamage(4)),
+            ("自伤 -10 血", () => DebugSelfDamage(10)),
+            ("压至半血（测死境）", DebugDropToHalfHp),
             ("回满血", DebugHealFull),
+            ("+50 格挡", () => DebugGainBlock(50)),
+        ]);
+
+        AddDebugSection(root, "玛薇卡流派快捷测试（战斗中）",
+        [
+            ("+1 燃素入手", () => DebugAddPhlogistonToHand(upgraded: false)),
+            ("+1 燃素+入手", () => DebugAddPhlogistonToHand(upgraded: true)),
+            ("+3 燃素入牌库", () => DebugAddPhlogistonToDraw(3, upgraded: false)),
+            ("+5 力量", () => DebugGainStrength(5)),
+            ("最强之名永久力量 +1", () => DebugAddStrongestNameStrength(1)),
+            ("清空手牌", DebugDiscardHand),
         ]);
 
         AddDebugSection(root, "快捷获取玛薇卡遗物（局内）",
@@ -682,22 +638,33 @@ public partial class MavuikaTestConsole : CanvasLayer
             ("清除手牌附魔", DebugClearHandEnchantments),
         ]);
 
-        return root;
+        AddDebugSection(root, "角色战斗动作预览（战斗中 · 自动收起窗口）",
+        [
+            ("普攻 (拳/脚)", () => DebugTriggerAnim("Attack", "普攻")),
+            ("重击 (升龙)", () => DebugTriggerAnim("HeavyAttack", "重击")),
+            ("施法", () => DebugTriggerAnim("Cast", "施法")),
+            ("受击", () => DebugTriggerAnim("Hit", "受击")),
+            ("倒地", () => DebugTriggerAnim("Dead", "倒地")),
+            ("还魂诗起身", () => DebugTriggerAnim("Revive", "还魂诗起身")),
+        ]);
+
+        return scroll;
     }
 
     private static void AddDebugSection(VBoxContainer parent, string title, (string Label, Action Handler)[] actions)
     {
         var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 6);
+        box.AddThemeConstantOverride("separation", 5);
         parent.AddChild(box);
 
         var lbl = new Label { Text = title };
-        lbl.AddThemeFontSizeOverride("font_size", 15);
+        lbl.AddThemeFontSizeOverride("font_size", 14);
         lbl.AddThemeColorOverride("font_color", TextGold);
         box.AddChild(lbl);
 
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        var row = new HFlowContainer();
+        row.AddThemeConstantOverride("h_separation", 8);
+        row.AddThemeConstantOverride("v_separation", 6);
         box.AddChild(row);
 
         foreach (var (text, handler) in actions)
@@ -707,6 +674,7 @@ public partial class MavuikaTestConsole : CanvasLayer
                 Text = text,
                 FocusMode = Control.FocusModeEnum.None,
             };
+            btn.AddThemeFontSizeOverride("font_size", 13);
             StyleButton(btn);
             btn.Pressed += handler;
             row.AddChild(btn);
@@ -838,12 +806,12 @@ public partial class MavuikaTestConsole : CanvasLayer
         var cards = ModelDb.AllCards
             .Where(MatchesCardFilter)
             .Where(c => MatchesCardQuery(c, query))
-            .OrderBy(c => c is Cards.MavuikaCard ? 0 : 1)
+            .OrderBy(c => c is MavuikaCard ? 0 : 1)
             .ThenBy(c => (int)c.Rarity)
             .ThenBy(c => c.Title, StringComparer.CurrentCulture)
             .ToList();
 
-        const int maxShown = 120;
+        const int maxShown = 160;
         var shown = cards.Take(maxShown).ToList();
         _cardCountLabel.Text = cards.Count > maxShown
             ? $"显示前 {maxShown} / 共 {cards.Count} 张"
@@ -857,19 +825,34 @@ public partial class MavuikaTestConsole : CanvasLayer
 
     private bool MatchesCardFilter(CardModel card)
     {
-        var isMavuikaToken = card.Id.Entry.StartsWith("MAVUIKA-", StringComparison.OrdinalIgnoreCase)
-                             && card.Pool is TokenCardPool;
-        var isMavuikaPool = card.Pool is MavuikaCardPool;
+        var isMavuika = card is MavuikaCard
+                        || card.Pool is MavuikaCardPool
+                        || card.Id.Entry.StartsWith("MAVUIKA-", StringComparison.OrdinalIgnoreCase);
 
         return _cardFilter switch
         {
-            FilterMavuikaAll => isMavuikaPool || isMavuikaToken,
-            FilterMavuikaTokens => isMavuikaToken,
-            FilterAttack => (isMavuikaPool || isMavuikaToken) && card.Type == CardType.Attack,
-            FilterSkill => (isMavuikaPool || isMavuikaToken) && card.Type == CardType.Skill,
-            FilterPower => (isMavuikaPool || isMavuikaToken) && card.Type == CardType.Power,
+            FilterMavuikaAll => isMavuika,
+            FilterFlamestrider => isMavuika && card.Keywords.Contains(MavuikaKeywords.Flamestrider),
+            FilterAncient => isMavuika && card.Rarity == CardRarity.Ancient,
+            FilterMultiplayer => isMavuika && card.MultiplayerConstraint == CardMultiplayerConstraint.MultiplayerOnly,
+            FilterTokens => isMavuika && card.Rarity == CardRarity.Token,
+            FilterAttack => isMavuika && card.Type == CardType.Attack,
+            FilterSkill => isMavuika && card.Type == CardType.Skill,
+            FilterPower => isMavuika && card.Type == CardType.Power,
             _ => true,
         };
+    }
+
+    private static string BuildCardTags(CardModel card)
+    {
+        var tags = new List<string>(4);
+        if (card.Keywords.Contains(MavuikaKeywords.Flamestrider)) tags.Add("驰轮车");
+        if (card.Keywords.Contains(CardKeyword.Exhaust)) tags.Add("消耗");
+        if (card.Keywords.Contains(CardKeyword.Innate)) tags.Add("固有");
+        if (card.Keywords.Contains(CardKeyword.Retain)) tags.Add("保留");
+        if (card.Keywords.Contains(CardKeyword.Ethereal)) tags.Add("虚无");
+        if (card.MultiplayerConstraint == CardMultiplayerConstraint.MultiplayerOnly) tags.Add("联机");
+        return tags.Count > 0 ? $"[{string.Join("·", tags)}]" : "";
     }
 
     private static bool MatchesCardQuery(CardModel card, string query)
@@ -881,7 +864,8 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         return card.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
                || card.GetType().Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-               || card.Id.Entry.Contains(query, StringComparison.OrdinalIgnoreCase);
+               || card.Id.Entry.Contains(query, StringComparison.OrdinalIgnoreCase)
+               || BuildCardTags(card).Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     private Control BuildCardRow(CardModel card)
@@ -906,7 +890,7 @@ public partial class MavuikaTestConsole : CanvasLayer
         var titleLbl = new Label
         {
             Text = card.Title,
-            CustomMinimumSize = new Vector2(180f, 0f),
+            CustomMinimumSize = new Vector2(168f, 0f),
             VerticalAlignment = VerticalAlignment.Center,
         };
         titleLbl.AddThemeColorOverride("font_color", titleColor);
@@ -935,14 +919,18 @@ public partial class MavuikaTestConsole : CanvasLayer
             _ => card.Rarity.ToString(),
         };
 
+        var tags = BuildCardTags(card);
         var metaLbl = new Label
         {
-            Text = $"{costText} · {rarityText} · {typeText}",
-            CustomMinimumSize = new Vector2(170f, 0f),
+            Text = string.IsNullOrEmpty(tags)
+                ? $"{costText} · {rarityText} · {typeText}"
+                : $"{costText} · {rarityText} · {typeText} {tags}",
+            CustomMinimumSize = new Vector2(260f, 0f),
             VerticalAlignment = VerticalAlignment.Center,
+            ClipText = true,
         };
         metaLbl.AddThemeColorOverride("font_color", TextMuted);
-        metaLbl.AddThemeFontSizeOverride("font_size", 14);
+        metaLbl.AddThemeFontSizeOverride("font_size", 13);
         row.AddChild(metaLbl);
 
         var idLbl = new Label
@@ -953,13 +941,13 @@ public partial class MavuikaTestConsole : CanvasLayer
             ClipText = true,
         };
         idLbl.AddThemeColorOverride("font_color", new Color("8C7E76"));
-        idLbl.AddThemeFontSizeOverride("font_size", 13);
+        idLbl.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(idLbl);
 
         var giveBtn = new Button
         {
             Text = "入手",
-            CustomMinimumSize = new Vector2(82f, 28f),
+            CustomMinimumSize = new Vector2(78f, 28f),
             FocusMode = Control.FocusModeEnum.None,
         };
         StyleButton(giveBtn, primary: true);
@@ -1021,7 +1009,7 @@ public partial class MavuikaTestConsole : CanvasLayer
                 var hand = PileType.Hand.GetPile(player);
                 if (hand.Cards.Count >= CardPile.MaxCardsInHand)
                 {
-                    SetStatus($"手牌已满（{hand.Cards.Count}/{CardPile.MaxCardsInHand}），可改放到抽牌堆顶。", isWarning: true);
+                    SetStatus($"手牌已满（{hand.Cards.Count}/{CardPile.MaxCardsInHand}），可改放到抽牌堆顶或洗入抽牌堆。", isWarning: true);
                     return;
                 }
 
@@ -1034,7 +1022,7 @@ public partial class MavuikaTestConsole : CanvasLayer
                 TaskHelper.RunSafely(CardPileCmd.Add(card, PileType.Hand));
                 SetStatus($"已将「{card.Title}」加入手牌。");
             }
-            else
+            else if (targetIdx == 2)
             {
                 var card = combatState.CreateCard(canonicalCard, player);
                 if (upgrade && card.IsUpgradable)
@@ -1044,6 +1032,28 @@ public partial class MavuikaTestConsole : CanvasLayer
 
                 TaskHelper.RunSafely(CardPileCmd.Add(card, PileType.Draw, CardPilePosition.Top));
                 SetStatus($"已将「{card.Title}」放到抽牌堆顶部。");
+            }
+            else if (targetIdx == 3)
+            {
+                var card = combatState.CreateCard(canonicalCard, player);
+                if (upgrade && card.IsUpgradable)
+                {
+                    CardCmd.Upgrade(card);
+                }
+
+                TaskHelper.RunSafely(CardPileCmd.Add(card, PileType.Draw, CardPilePosition.Random));
+                SetStatus($"已将「{card.Title}」洗入抽牌堆。");
+            }
+            else
+            {
+                var card = combatState.CreateCard(canonicalCard, player);
+                if (upgrade && card.IsUpgradable)
+                {
+                    CardCmd.Upgrade(card);
+                }
+
+                TaskHelper.RunSafely(CardPileCmd.Add(card, PileType.Discard));
+                SetStatus($"已将「{card.Title}」加入弃牌堆。");
             }
         }
         catch (Exception ex)
@@ -1131,7 +1141,7 @@ public partial class MavuikaTestConsole : CanvasLayer
     private string BuildRuntimeSnapshot()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("=== Mavuika Test Snapshot ===");
+        sb.AppendLine("=== Mavuika Debug Snapshot ===");
         sb.AppendLine($"Time: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine($"OS: {OS.GetName()} {OS.GetVersion()}");
         sb.AppendLine($"UserDataDir: {OS.GetUserDataDir()}");
@@ -1147,14 +1157,16 @@ public partial class MavuikaTestConsole : CanvasLayer
         sb.AppendLine($"Character: {player.Character.GetType().Name}");
         sb.AppendLine($"Act: {run?.CurrentActIndex ?? -1} | TotalFloor: {run?.TotalFloor ?? 0}");
         sb.AppendLine($"HP: {player.Creature.CurrentHp}/{player.Creature.MaxHp} | Gold: {player.Gold}");
-        sb.AppendLine($"RunCombatSelfDamage: {Cards.BlazingReckoning.TotalSelfDamageInRun(player)}");
+        sb.AppendLine($"RunCombatSelfDamage: {BlazingReckoning.TotalSelfDamageInRun(player)} | StrongestNamePermanentStrength: +{StrongestNameHandler.GetPermanentStrength(player)}");
         sb.AppendLine($"Relics ({player.Relics.Count}): {string.Join(", ", player.Relics.Select(r => r.Id.Entry))}");
         sb.AppendLine($"Deck ({player.Deck.Cards.Count}): {string.Join(", ", player.Deck.Cards.Select(c => $"{c.Title}{(c.Enchantment is not null ? $"[{c.Enchantment.Id.Entry}]" : "")}"))}");
 
         if (CombatManager.Instance.IsInProgress)
         {
             var combat = CombatManager.Instance.DebugOnlyGetState();
-            sb.AppendLine($"Combat Round: {combat?.RoundNumber ?? 0} | Nightsoul: {Nightsoul.Get(player)}/{Nightsoul.GetMax(player)}");
+            sb.AppendLine($"Combat Round: {combat?.RoundNumber ?? 0} | Nightsoul: {Nightsoul.Get(player)}/{Nightsoul.GetMax(player)} (GainedInCombat={CombatTracker.TotalNightsoulGained(player, combat)})");
+            sb.AppendLine($"IgnitesInCombat: {CombatTracker.EnteredBlessedInCombat(player, combat)} | TurnIgnite={CombatTracker.HasEnteredBlessedThisTurn(player, combat)} TurnExtinguish={CombatTracker.HasExitedBlessedThisTurn(player, combat)}");
+            sb.AppendLine($"TurnPhlogiston: {CombatTracker.PhlogistonPlayedThisTurn(player, combat)}/{Phlogiston.GetTurnLimit(player)} | TurnFlamestrider: {CombatTracker.FlamestriderPlayedThisTurn(player, combat)}");
             sb.AppendLine($"Energy: {player.PlayerCombatState?.Energy ?? 0} | Hand: {string.Join(", ", PileType.Hand.GetPile(player).Cards.Select(c => c.Title))}");
             sb.AppendLine($"Powers: {string.Join(", ", player.Creature.Powers.Select(p => $"{p.Id.Entry}({p.Amount})"))}");
             if (combat is not null)
@@ -1281,9 +1293,26 @@ public partial class MavuikaTestConsole : CanvasLayer
         }
 
         var inCombat = CombatManager.Instance.IsInProgress;
+        var selfDmg = BlazingReckoning.TotalSelfDamageInRun(player);
+        var permStr = StrongestNameHandler.GetPermanentStrength(player);
         var ns = inCombat ? $"{Nightsoul.Get(player)}/{Nightsoul.GetMax(player)}" : "-";
         var energy = inCombat ? $"{player.PlayerCombatState?.Energy ?? 0}" : "-";
-        _debugInfoLabel.Text = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局累计自伤 {Cards.BlazingReckoning.TotalSelfDamageInRun(player)} | 夜魂 {ns} | 能量 {energy}";
+
+        var line1 = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局自伤(炽热清算) {selfDmg} | 最强之名永久力量 +{permStr} | 夜魂 {ns} | 能量 {energy}";
+        if (!inCombat)
+        {
+            _debugInfoLabel.Text = line1;
+            return;
+        }
+
+        var combat = CombatManager.Instance.DebugOnlyGetState();
+        var ignites = CombatTracker.EnteredBlessedInCombat(player, combat);
+        var turnIgnite = CombatTracker.HasEnteredBlessedThisTurn(player, combat) ? "是" : "否";
+        var turnExt = CombatTracker.HasExitedBlessedThisTurn(player, combat) ? "是" : "否";
+        var phlo = CombatTracker.PhlogistonPlayedThisTurn(player, combat);
+        var phloLimit = Phlogiston.GetTurnLimit(player);
+        var bikes = CombatTracker.FlamestriderPlayedThisTurn(player, combat);
+        _debugInfoLabel.Text = $"{line1}\n本战燃火 {ignites} 次 | 本回合 燃火:{turnIgnite} 熄火:{turnExt} | 燃素 {phlo}/{phloLimit} | 驰轮车已打 {bikes} 张";
     }
 
     private bool TryGetCombatPlayer(out Player player)
@@ -1342,7 +1371,36 @@ public partial class MavuikaTestConsole : CanvasLayer
             TaskHelper.RunSafely(Nightsoul.Decay(player, cur));
         }
 
-        SetStatus("夜魂已清零。");
+        SetStatus("夜魂已清零（已触发熄火）。");
+        RefreshDebugInfo();
+        RefreshHeaderState();
+    }
+
+    private void DebugCycleIgniteExtinguish()
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        async Task RunCycle()
+        {
+            if (Nightsoul.Get(player) > 0)
+            {
+                await Nightsoul.Decay(player, Nightsoul.Get(player));
+            }
+
+            await Nightsoul.Gain(player, 5);
+            await Nightsoul.Decay(player, Nightsoul.Get(player));
+            CallDeferred(MethodName.RefreshAfterAsyncDebug);
+        }
+
+        TaskHelper.RunSafely(RunCycle());
+        SetStatus("已触发一轮完整「燃火 → 熄火」循环。");
+    }
+
+    private void RefreshAfterAsyncDebug()
+    {
         RefreshDebugInfo();
         RefreshHeaderState();
     }
@@ -1370,22 +1428,45 @@ public partial class MavuikaTestConsole : CanvasLayer
         SetStatus($"已抽 {count} 张牌。");
     }
 
-    private void DebugLoseHp(int amount)
+    private void DebugSelfDamage(int amount)
     {
         if (!TryGetCombatPlayer(out var player))
         {
             return;
         }
 
-        TaskHelper.RunSafely(CreatureCmd.Damage(
-            new ThrowingPlayerChoiceContext(),
-            player.Creature,
-            amount,
-            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,
-            null,
-            null));
-        SetStatus($"已失去 {amount} 点生命（计入本局失血与自伤触发）。");
-        RefreshDebugInfo();
+        async Task RunSelfDmg()
+        {
+            await CreatureCmd.Damage(
+                new ThrowingPlayerChoiceContext(),
+                player.Creature,
+                amount,
+                ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,
+                player.Creature);
+            CallDeferred(MethodName.RefreshAfterAsyncDebug);
+        }
+
+        TaskHelper.RunSafely(RunSelfDmg());
+        SetStatus($"已自伤失去 {amount} 点生命（已计入炽热清算、焦土、焚心与夜神契约）。");
+    }
+
+    private void DebugDropToHalfHp()
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        var targetHp = Math.Max(1, player.Creature.MaxHp / 2);
+        var diff = player.Creature.CurrentHp - targetHp;
+        if (diff <= 0)
+        {
+            SetStatus($"当前生命（{player.Creature.CurrentHp}/{player.Creature.MaxHp}）已处于半血及以下。", isWarning: true);
+            return;
+        }
+
+        DebugSelfDamage(diff);
+        SetStatus($"已自伤 {diff} 点生命，血线压至半血（{targetHp}/{player.Creature.MaxHp}）。");
     }
 
     private void DebugHealFull()
@@ -1403,6 +1484,109 @@ public partial class MavuikaTestConsole : CanvasLayer
 
         SetStatus("生命值已回满。");
         RefreshDebugInfo();
+    }
+
+    private void DebugGainBlock(decimal amount)
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        TaskHelper.RunSafely(CreatureCmd.GainBlock(player.Creature, amount, ValueProp.Unpowered, null));
+        SetStatus($"已获得 {amount} 点格挡。");
+    }
+
+    private void DebugAddPhlogistonToHand(bool upgraded)
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        TaskHelper.RunSafely(PhlogistonFactory.PushToHand(new ThrowingPlayerChoiceContext(), player, 1, upgraded));
+        SetStatus(upgraded ? "已将 1 张升级后的「燃素+」加入手牌。" : "已将 1 张「燃素」加入手牌。");
+    }
+
+    private void DebugAddPhlogistonToDraw(int count, bool upgraded)
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        TaskHelper.RunSafely(PhlogistonFactory.Push(new ThrowingPlayerChoiceContext(), player, count, upgraded, topOfDeck: false));
+        SetStatus($"已将 {count} 张「燃素」洗入抽牌堆。");
+    }
+
+    private void DebugGainStrength(decimal amount)
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        TaskHelper.RunSafely(PowerCmd.Apply<StrengthPower>(
+            new ThrowingPlayerChoiceContext(), player.Creature, amount, player.Creature, null));
+        SetStatus($"已获得 {amount} 点力量。");
+    }
+
+    private void DebugAddStrongestNameStrength(int delta)
+    {
+        var player = GetLocalPlayer();
+        if (player is null)
+        {
+            SetStatus("请先进入一局游戏再调整永久力量。", isWarning: true);
+            return;
+        }
+
+        StrongestNameHandler.AddPermanentStrength(player, delta);
+        if (CombatManager.Instance.IsInProgress)
+        {
+            TaskHelper.RunSafely(PowerCmd.Apply<StrengthPower>(
+                new ThrowingPlayerChoiceContext(), player.Creature, delta, player.Creature, null));
+            NightsoulDamageHandler.RefreshHandPreviews(player);
+        }
+
+        SetStatus($"最强之名永久力量 +{delta}（当前累计 +{StrongestNameHandler.GetPermanentStrength(player)}）。");
+        RefreshDebugInfo();
+    }
+
+    private void DebugDiscardHand()
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        var cards = PileType.Hand.GetPile(player).Cards.ToList();
+        if (cards.Count == 0)
+        {
+            SetStatus("当前手牌已经是空的啦。", isWarning: true);
+            return;
+        }
+
+        TaskHelper.RunSafely(CardPileCmd.Add(cards, PileType.Discard));
+        SetStatus($"已将手牌中 {cards.Count} 张牌移入弃牌堆。");
+    }
+
+    private void DebugTriggerAnim(string trigger, string label)
+    {
+        if (!TryGetCombatPlayer(out var player))
+        {
+            return;
+        }
+
+        var node = NCombatRoom.Instance?.GetCreatureNode(player.Creature);
+        if (node is null)
+        {
+            SetStatus("未找到玛薇卡战斗节点，无法预览动作。", isWarning: true);
+            return;
+        }
+
+        SetConsoleOpen(false);
+        node.SetAnimationTrigger(trigger);
+        SetStatus($"已触发角色动作预览：{label}（{trigger}）。");
     }
 
     private void DebugObtainRelic<T>(string displayName) where T : RelicModel

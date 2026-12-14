@@ -165,21 +165,23 @@ public class FlamestriderRush() : MavuikaCard(1, CardType.Attack, CardRarity.Com
     }
 }
 
-/// <summary>宁宁，修修：每回合开始往抽牌堆塞燃素。</summary>
+/// <summary>宁宁，修修：2 费稀有驰轮车能力，回合开始将 1 张燃素（升级后燃素+）加入手牌。</summary>
 public class NingningXiuxiu() : MavuikaCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
+        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>(IsUpgraded)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var power = await PowerCmd.Apply<NingningXiuxiuPower>(
-            choiceContext, Owner.Creature, 2m, Owner.Creature, this);
-        power?.AddBatch(2, IsUpgraded);
+            choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+        power?.AddBatch(1, IsUpgraded);
     }
 }
 
-/// <summary>宁宁，修修的能力本体：回合开始塞入对应数量的普通/升级燃素。</summary>
+/// <summary>宁宁，修修的能力本体：回合开始将对应数量的普通/升级燃素加入手牌。</summary>
 public class NingningXiuxiuPower : Powers.MavuikaPower
 {
     private int _normalCount;
@@ -240,21 +242,21 @@ public class NingningXiuxiuPower : Powers.MavuikaPower
         Flash();
         if (_normalCount == 0 && _upgradedCount == 0)
         {
-            await PhlogistonFactory.Push(
-                new ThrowingPlayerChoiceContext(), player, (int)Amount, upgraded: false, topOfDeck: false);
+            await PhlogistonFactory.PushToHand(
+                new ThrowingPlayerChoiceContext(), player, (int)Amount, upgraded: false);
             return;
         }
 
         if (_normalCount > 0)
         {
-            await PhlogistonFactory.Push(
-                new ThrowingPlayerChoiceContext(), player, _normalCount, upgraded: false, topOfDeck: false);
+            await PhlogistonFactory.PushToHand(
+                new ThrowingPlayerChoiceContext(), player, _normalCount, upgraded: false);
         }
 
         if (_upgradedCount > 0)
         {
-            await PhlogistonFactory.Push(
-                new ThrowingPlayerChoiceContext(), player, _upgradedCount, upgraded: true, topOfDeck: false);
+            await PhlogistonFactory.PushToHand(
+                new ThrowingPlayerChoiceContext(), player, _upgradedCount, upgraded: true);
         }
     }
 }

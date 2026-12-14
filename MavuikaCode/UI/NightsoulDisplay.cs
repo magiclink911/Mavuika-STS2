@@ -27,6 +27,7 @@ public partial class NightsoulDisplay : HBoxContainer
     private static readonly Color NumberOutlineColor = new("3a1608");
 
     private Player? _player;
+    private bool _onlyShowWhenActive;
     private TextureProgressBar? _bar;
     private Label? _amount;
     private NCreature? _anchor;
@@ -37,9 +38,10 @@ public partial class NightsoulDisplay : HBoxContainer
     private int _lastTipMax = -1;
     private decimal _lastTipRate = -1m;
 
-    public NightsoulDisplay Setup(Player player)
+    public NightsoulDisplay Setup(Player player, bool onlyShowWhenActive = false)
     {
         _player = player;
+        _onlyShowWhenActive = onlyShowWhenActive;
         MouseFilter = MouseFilterEnum.Stop;
         MouseEntered += OnMouseEntered;
         MouseExited += OnMouseExited;
@@ -82,6 +84,10 @@ public partial class NightsoulDisplay : HBoxContainer
         _bar.Value = _displayedProgress;
         _amount.Text = $"{current}/{max}";
         ApplyNumberColor(ResolveColorState(current, max));
+        if (_onlyShowWhenActive)
+        {
+            Visible = current > 0;
+        }
 
         return this;
     }
@@ -94,6 +100,26 @@ public partial class NightsoulDisplay : HBoxContainer
         }
 
         var current = Nightsoul.Get(_player);
+        if (_onlyShowWhenActive)
+        {
+            var shouldShow = current > 0;
+            if (Visible != shouldShow)
+            {
+                Visible = shouldShow;
+                if (!shouldShow)
+                {
+                    _isHovered = false;
+                    HideHoverTip();
+                }
+            }
+
+            if (!shouldShow)
+            {
+                _displayedProgress = 0.0;
+                return;
+            }
+        }
+
         var max = Nightsoul.GetMax(_player);
         _amount.Text = $"{current}/{max}";
 
@@ -160,16 +186,24 @@ public partial class NightsoulDisplay : HBoxContainer
         var totalPct = current * perPct;
         var perPctStr = perPct.ToString("0.#", CultureInfo.InvariantCulture);
         var totalPctStr = totalPct.ToString("0.#", CultureInfo.InvariantCulture);
+        var isChinese = LocManager.Instance?.Language is "zhs" or "zht";
         var countText = isBlessed ? $"[gold]{current}/{max}[/gold]" : $"{current}/{max}";
-        var statusText = isBlessed ? "[green]夜魂加持中[/green]" : "未处于加持";
+        var statusText = isChinese
+            ? (isBlessed ? "[green]夜魂加持中[/green]" : "未处于加持")
+            : (isBlessed ? "[green]Nightsoul's Blessing Active[/green]" : "Inactive");
         var bonusText = isBlessed ? $"[gold]+{totalPctStr}%[/gold]" : "+0%";
 
-        var desc =
-            $"当前夜魂：{countText}\n" +
-            $"加持状态：{statusText}\n" +
-            $"攻击增伤：{bonusText}\n\n" +
-            $"每点夜魂提高 [gold]{perPctStr}%[/gold] 攻击伤害\n" +
-            $"回合结束失去 [orange]{decay}[/orange] 点夜魂";
+        var desc = isChinese
+            ? $"当前夜魂：{countText}\n" +
+              $"加持状态：{statusText}\n" +
+              $"攻击增伤：{bonusText}\n\n" +
+              $"每点夜魂提高 [gold]{perPctStr}%[/gold] 攻击伤害\n" +
+              $"回合结束失去 [orange]{decay}[/orange] 点夜魂"
+            : $"Current Nightsoul: {countText}\n" +
+              $"Blessing: {statusText}\n" +
+              $"Attack Bonus: {bonusText}\n\n" +
+              $"Each Nightsoul increases Attack damage by [gold]{perPctStr}%[/gold]\n" +
+              $"Lose [orange]{decay}[/orange] Nightsoul at end of turn";
 
         var tip = new HoverTip(
             new LocString("static_hover_tips", "MAVUIKA_NIGHTSOUL.title"),

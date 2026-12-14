@@ -1,12 +1,14 @@
 using System.Linq;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -52,6 +54,8 @@ public class RingOfSearingRadiance() : MavuikaCard(1, CardType.Skill, CardRarity
 {
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [NightsoulHoverTip];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("RingDamage", 8m)];
 
     protected override void OnUpgrade() => DynamicVars["RingDamage"].UpgradeValueBy(4m);
@@ -60,7 +64,7 @@ public class RingOfSearingRadiance() : MavuikaCard(1, CardType.Skill, CardRarity
     {
         var target = cardPlay.Target
             ?? CombatState?.Players.FirstOrDefault(p => p != Owner && p.Creature.IsAlive)?.Creature;
-        if (target is null)
+        if (target is null || target.IsDead)
         {
             return;
         }
@@ -70,7 +74,7 @@ public class RingOfSearingRadiance() : MavuikaCard(1, CardType.Skill, CardRarity
     }
 }
 
-/// <summary>焚曜之环的协同印记（挂在队友身上，由施加者玛薇卡结算群伤与夜魂）。</summary>
+/// <summary>焚曜之环的协同印记（挂在队友身上，每张独立实例化，避免双玛薇卡互吞归属或一回合贴两张漏给夜魂）。</summary>
 public class RingOfSearingRadiancePower : Powers.MavuikaPower
 {
     public const int NightsoulPerAttack = 5;
@@ -79,8 +83,15 @@ public class RingOfSearingRadiancePower : Powers.MavuikaPower
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
+
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        if (CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
         if (cardPlay.Card.Type != CardType.Attack || Owner.Player is not { } ally || cardPlay.Card.Owner != ally)
         {
             return;
@@ -91,10 +102,18 @@ public class RingOfSearingRadiancePower : Powers.MavuikaPower
             return;
         }
 
+        var targets = combat.HittableEnemies;
         Flash();
-        await CreatureCmd.Damage(
-            choiceContext, combat.Enemies, Amount, ValueProp.Unpowered | ValueProp.Move, mavuika.Creature);
-        await Nightsoul.Gain(mavuika, NightsoulPerAttack, this);
+        if (targets.Count > 0)
+        {
+            await CreatureCmd.Damage(
+                choiceContext, targets, Amount, ValueProp.Unpowered | ValueProp.Move, mavuika.Creature);
+        }
+
+        if (!CombatManager.Instance.IsOverOrEnding && mavuika.Creature.IsAlive)
+        {
+            await Nightsoul.Gain(mavuika, NightsoulPerAttack, this);
+        }
     }
 
     public override async Task AfterSideTurnEnd(
@@ -119,6 +138,7 @@ public class NightsoulTransmission() : MavuikaCard(1, CardType.Skill, CardRarity
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         EnergyHoverTip
     ];
 
@@ -137,21 +157,21 @@ public class NightsoulTransmission() : MavuikaCard(1, CardType.Skill, CardRarity
     {
         var target = cardPlay.Target
             ?? CombatState?.Players.FirstOrDefault(p => p != Owner && p.Creature.IsAlive)?.Creature;
-        if (target is null)
+        if (target is null || target.IsDead)
         {
             return;
         }
 
         await CreatureCmd.GainBlock(target, DynamicVars.Block, cardPlay);
 
-        if (!Burst.CanPay(Owner, BurstCost))
+        if (target.IsDead || !Burst.CanPay(Owner, BurstCost))
         {
             return;
         }
 
         await Burst.Pay(Owner, BurstCost, this);
 
-        if (target.Player is { } ally)
+        if (target.IsAlive && target.Player is { } ally)
         {
             await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, ally);
             await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, ally);
@@ -171,9 +191,19 @@ public class BlazingMarch() : MavuikaCard(1, CardType.Skill, CardRarity.Rare, Ta
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         HoverTipFactory.FromPower<StrengthPower>(),
         EnergyHoverTip
     ];
+
+    protected override bool IsPlayable =>
+        CombatState is null || CombatState.Players.Any(p => p != Owner && p.Creature.IsAlive);
+
+    public override bool ShouldPlay(CardModel card, AutoPlayType _) =>
+        card != this || IsPlayable;
+
+    public override LocString? GetCustomUnplayableDialogue() =>
+        IsPlayable ? null : new LocString("combat_messages", "NO_LIVING_ALLIES");
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) >= 5;
 
@@ -198,6 +228,12 @@ public class BlazingMarch() : MavuikaCard(1, CardType.Skill, CardRarity.Rare, Ta
             return;
         }
 
+        var livingMates = combat.Players.Where(p => p != Owner && p.Creature.IsAlive).ToList();
+        if (livingMates.Count == 0)
+        {
+            return;
+        }
+
         var spent = await Burst.PayAll(Owner, this);
         var chunks = spent / 5;
         if (chunks <= 0)
@@ -209,8 +245,13 @@ public class BlazingMarch() : MavuikaCard(1, CardType.Skill, CardRarity.Rare, Ta
         var blockGain = chunks * DynamicVars["BlockPer"].BaseValue;
         var giveEnergy = spent >= EnergyThreshold;
 
-        foreach (var mate in combat.Players.Where(p => p != Owner && p.Creature.IsAlive))
+        foreach (var mate in livingMates)
         {
+            if (mate.Creature.IsDead)
+            {
+                continue;
+            }
+
             await ObsidianMightPower.Grant(
                 choiceContext, mate.Creature, strengthGain, Owner.Creature, this);
             await CreatureCmd.GainBlock(
@@ -269,8 +310,49 @@ public class LeaderAwakeningPower : Powers.MavuikaPower
         return 1m + DamageBonusPerStack * Amount;
     }
 
+    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
+    {
+        RefreshLocalAllyHandPreview(Owner.CombatState, Owner.Player);
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterPowerAmountChanged(
+        PlayerChoiceContext choiceContext, PowerModel power, decimal amount, Creature? applier, CardModel? cardSource)
+    {
+        if (power == this)
+        {
+            RefreshLocalAllyHandPreview(Owner.CombatState, Owner.Player);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterRemoved(Creature oldOwner)
+    {
+        RefreshLocalAllyHandPreview(oldOwner.CombatState, oldOwner.Player);
+        return Task.CompletedTask;
+    }
+
+    private static void RefreshLocalAllyHandPreview(ICombatState? combatState, Player? powerOwner)
+    {
+        if (combatState is null)
+        {
+            return;
+        }
+
+        if (LocalContext.GetMe(combatState) is { } localPlayer && localPlayer != powerOwner)
+        {
+            NightsoulDamageHandler.RefreshHandPreviews(localPlayer);
+        }
+    }
+
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        if (CombatManager.Instance.IsOverOrEnding || Owner.IsDead)
+        {
+            return;
+        }
+
         if (cardPlay.Card.Type != CardType.Attack || Owner.Player is not { } me)
         {
             return;

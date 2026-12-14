@@ -8,10 +8,11 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>坠日斩：对所有敌人造成伤害；迸发全部夜魂，每点提高伤害（不设迸发上限）。</summary>
-public class SunfallSlash() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+/// <summary>坠日斩：3 费稀有全体攻击，对所有敌人造成伤害；迸发全部夜魂，每点提高 1(1.5 向下取整) 点伤害。</summary>
+public class SunfallSlash() : MavuikaCard(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
 
@@ -29,7 +30,7 @@ public class SunfallSlash() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, T
                     return baseDmg;
                 }
 
-                return baseDmg + Nightsoul.Get(ctx.Player) * ctx.GetCardBaseValueOrDefault("ExtraDamage");
+                return baseDmg + Math.Floor(Nightsoul.Get(ctx.Player) * ctx.GetCardBaseValueOrDefault("ExtraDamage"));
             },
             baseValue: 12m)
     ];
@@ -37,14 +38,14 @@ public class SunfallSlash() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, T
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
-        DynamicVars.ExtraDamage.UpgradeValueBy(1m);
+        DynamicVars.ExtraDamage.UpgradeValueBy(0.5m);
         DynamicVars["LiveDamage"].UpgradeValueBy(4m);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var spent = await Burst.PayAll(Owner, this);
-        var amount = DynamicVars.Damage.BaseValue + spent * DynamicVars.ExtraDamage.BaseValue;
+        var amount = DynamicVars.Damage.BaseValue + Math.Floor(spent * DynamicVars.ExtraDamage.BaseValue);
 
         await DamageCmd.Attack(amount)
             .FromCard(this, cardPlay)

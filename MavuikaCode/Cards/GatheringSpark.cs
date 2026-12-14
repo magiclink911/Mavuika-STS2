@@ -11,7 +11,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>积蓄火花：获得格挡；本回合内下一次进入或退出夜魂加持时获得能量。</summary>
+/// <summary>积蓄火花：获得格挡；下一次进入或退出夜魂加持时获得能量。</summary>
 public class GatheringSpark() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override bool GainsBlock => true;
@@ -48,7 +48,7 @@ public class GatheringSpark() : MavuikaCard(1, CardType.Skill, CardRarity.Common
     }
 }
 
-/// <summary>积蓄火花的状态：本回合内下一次进入或退出夜魂加持时触发回能并消失。</summary>
+/// <summary>积蓄火花的状态：下一次进入或退出夜魂加持时触发回能并消失。</summary>
 public class GatheringSparkPower : Powers.MavuikaPower
 {
     public override PowerType Type => PowerType.Buff;

@@ -199,7 +199,7 @@ public class ChildrenOfEcho() : MavuikaCard(2, CardType.Power, CardRarity.Token,
     }
 }
 
-/// <summary>烟谜主：从弃牌堆中选择最多 3(4) 张牌，将它们打出。</summary>
+/// <summary>烟谜主：从弃牌堆中选择最多 3(4) 张牌放入手牌，本回合耗能变为 0。</summary>
 [Pool(typeof(TokenCardPool))]
 public class LordOfSmoke() : MavuikaCard(2, CardType.Power, CardRarity.Token, TargetType.Self)
 {
@@ -212,7 +212,6 @@ public class LordOfSmoke() : MavuikaCard(2, CardType.Power, CardRarity.Token, Ta
         var maxSelect = DynamicVars.Cards.IntValue;
         var picked = cardPlay.IsAutoPlay
             ? PileType.Discard.GetPile(Owner).Cards
-                .Where(c => !c.Keywords.Contains(CardKeyword.Unplayable))
                 .Take(maxSelect)
                 .ToList()
             : (await CardSelectCmd.FromCombatPile(
@@ -220,7 +219,7 @@ public class LordOfSmoke() : MavuikaCard(2, CardType.Power, CardRarity.Token, Ta
                 PileType.Discard.GetPile(Owner),
                 Owner,
                 new CardSelectorPrefs(SelectionScreenPrompt, 0, maxSelect),
-                c => !c.Keywords.Contains(CardKeyword.Unplayable))).ToList();
+                _ => true)).ToList();
 
         foreach (var card in picked)
         {
@@ -234,9 +233,12 @@ public class LordOfSmoke() : MavuikaCard(2, CardType.Power, CardRarity.Token, Ta
                 continue;
             }
 
-            await CardCmd.AutoPlay(choiceContext, card, target: null);
+            await CardPileCmd.Add(card, PileType.Hand);
+            card.EnergyCost.SetThisTurnOrUntilPlayed(0);
+            card.InvokeEnergyCostChanged();
         }
 
+        NightsoulDamageHandler.RefreshHandPreviews(Owner);
         await PilgrimPower.Witness(Owner, Id, choiceContext);
     }
 }

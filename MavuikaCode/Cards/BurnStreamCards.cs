@@ -93,7 +93,7 @@ public class Scarred() : MavuikaCard(1, CardType.Skill, CardRarity.Common, Targe
         new HpLossVar(3m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -105,51 +105,33 @@ public class Scarred() : MavuikaCard(1, CardType.Skill, CardRarity.Common, Targe
     }
 }
 
-/// <summary>濒死燃烧：血少的时候伤害翻倍。</summary>
-public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+/// <summary>濒死燃烧：2 费稀有全敌攻击，失去 4 点生命，对所有敌人造成 3(4) 次 7 点伤害。</summary>
+public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(24m, ValueProp.Move),
-        new DamageVar("LowHpDamage", 48m, ValueProp.Move),
-        ModCardVars.ComputedDamage(
-            "LiveDamage",
-            static ctx =>
-            {
-                var baseDmg = ctx.GetCardBaseValueOrDefault("Damage");
-                if (!ctx.IsCardInCombat || ctx.Player is null)
-                {
-                    return baseDmg;
-                }
-
-                var creature = ctx.Player.Creature;
-                return creature.CurrentHp * 2 < creature.MaxHp
-                    ? ctx.GetCardBaseValueOrDefault("LowHpDamage")
-                    : baseDmg;
-            },
-            baseValue: 24m)
+        new HpLossVar(4m),
+        new DamageVar(7m, ValueProp.Move),
+        new DynamicVar("Hits", 3m)
     ];
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(6m);
-        DynamicVars["LowHpDamage"].UpgradeValueBy(12m);
-        DynamicVars["LiveDamage"].UpgradeValueBy(6m);
-    }
-
-    protected bool IsWounded => Owner.Creature.CurrentHp * 2 < Owner.Creature.MaxHp;
-
-    protected override bool ShouldGlowGoldInternal => IsWounded;
+    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+        await CreatureCmd.Damage(
+            choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,
+            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
 
-        var amount = IsWounded ? DynamicVars["LowHpDamage"].BaseValue : DynamicVars.Damage.BaseValue;
+        if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+        {
+            return;
+        }
 
-        await DamageCmd.Attack(amount)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(DynamicVars["Hits"].IntValue)
             .FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target)
+            .TargetingAllOpponents(CombatState!)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
     }
@@ -157,8 +139,8 @@ public class DeathbedBlaze() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, 
 
 
 
-/// <summary>焚身：回合开始掉血换能量。</summary>
-public class SelfImmolation() : MavuikaCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
+/// <summary>焚身：0 费回合开始掉血换能量。</summary>
+public class SelfImmolation() : MavuikaCard(0, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [EnergyHoverTip];
 

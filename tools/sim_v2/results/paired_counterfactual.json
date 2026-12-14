@@ -1,0 +1,200 @@
+[
+  {
+    "CardId": "HeroesPilgrimage",
+    "CardName": "\u5F52\u706B\u5723\u591C\u5DE1\u793C",
+    "Pairs": 240,
+    "TakeWins": 214,
+    "SkipWins": 200,
+    "DeltaWinPp": 5.833333333333333,
+    "Ci95HalfPp": 5.621417088157844,
+    "DeltaFloor": 0.3,
+    "DeltaNext3Hp": -3.875
+  },
+  {
+    "CardId": "BlazingReckoning",
+    "CardName": "\u70BD\u70ED\u6E05\u7B97",
+    "Pairs": 240,
+    "TakeWins": 207,
+    "SkipWins": 200,
+    "DeltaWinPp": 2.9166666666666665,
+    "Ci95HalfPp": 5.716666666666667,
+    "DeltaFloor": -0.31666666666666665,
+    "DeltaNext3Hp": -2.5083333333333333
+  },
+  {
+    "CardId": "StrongestName",
+    "CardName": "\u6700\u5F3A\u4E4B\u540D",
+    "Pairs": 240,
+    "TakeWins": 206,
+    "SkipWins": 200,
+    "DeltaWinPp": 2.5,
+    "Ci95HalfPp": 5.294186438145243,
+    "DeltaFloor": 0.2791666666666667,
+    "DeltaNext3Hp": -2.55
+  },
+  {
+    "CardId": "RazorOvertake",
+    "CardName": "\u5200\u7247\u8D85\u8F66",
+    "Pairs": 240,
+    "TakeWins": 200,
+    "SkipWins": 200,
+    "DeltaWinPp": 0,
+    "Ci95HalfPp": 5.175847783594493,
+    "DeltaFloor": -0.0375,
+    "DeltaNext3Hp": -0.2708333333333333
+  },
+  {
+    "CardId": "SunfallSlash",
+    "CardName": "\u5760\u65E5\u65A9",
+    "Pairs": 240,
+    "TakeWins": 200,
+    "SkipWins": 200,
+    "DeltaWinPp": 0,
+    "Ci95HalfPp": 5.303665741059388,
+    "DeltaFloor": -0.09583333333333334,
+    "DeltaNext3Hp": -3.95
+  },
+  {
+    "CardId": "SacredFlameLegacy",
+    "CardName": "\u5723\u706B\u76F8\u4F20",
+    "Pairs": 240,
+    "TakeWins": 198,
+    "SkipWins": 200,
+    "DeltaWinPp": -0.8333333333333334,
+    "Ci95HalfPp": 5.668872734910513,
+    "DeltaFloor": 0.2916666666666667,
+    "DeltaNext3Hp": -2.183333333333333
+  },
+  {
+    "CardId": "NightbreakFlame",
+    "CardName": "\u7834\u591C\u7684\u7130\u5149",
+    "Pairs": 240,
+    "TakeWins": 198,
+    "SkipWins": 200,
+    "DeltaWinPp": -0.8333333333333334,
+    "Ci95HalfPp": 5.043685955219337,
+    "DeltaFloor": -0.041666666666666664,
+    "DeltaNext3Hp": -1.925
+  },
+  {
+    "CardId": "DeathsThreshold",
+    "CardName": "\u6B7B\u5883",
+    "Pairs": 240,
+    "TakeWins": 197,
+    "SkipWins": 200,
+    "DeltaWinPp": -1.25,
+    "Ci95HalfPp": 5.364092676035624,
+    "DeltaFloor": -0.23333333333333334,
+    "DeltaNext3Hp": 1.6666666666666667
+  },
+  {
+    "CardId": "UndyingEmbers",
+    "CardName": "\u4F59\u70EC\u4E0D\u7184",
+    "Pairs": 240,
+    "TakeWins": 196,
+    "SkipWins": 200,
+    "DeltaWinPp": -1.6666666666666667,
+    "Ci95HalfPp": 6.010078316969267,
+    "DeltaFloor": 0.4041666666666667,
+    "DeltaNext3Hp": -0.9333333333333333
+  },
+  {
+    "CardId": "Drift",
+    "CardName": "\u6F02\u79FB",
+    "Pairs": 240,
+    "TakeWins": 194,
+    "SkipWins": 200,
+    "DeltaWinPp": -2.5,
+    "Ci95HalfPp": 5.419213970290157,
+    "DeltaFloor": -0.5208333333333334,
+    "DeltaNext3Hp": -3.5125
+  },
+  {
+    "CardId": "FuelDraw",
+    "CardName": "\u71C3\u7D20\u6C72\u53D6",
+    "Pairs": 240,
+    "TakeWins": 190,
+    "SkipWins": 200,
+    "DeltaWinPp": -4.166666666666666,
+    "Ci95HalfPp": 5.40271080606101,
+    "DeltaFloor": -0.36666666666666664,
+    "DeltaNext3Hp": -2.5541666666666667
+  },
+  {
+    "CardId": "ScorchedEarth",
+    "CardName": "\u7126\u571F",
+    "Pairs": 240,
+    "TakeWins": 190,
+    "SkipWins": 200,
+    "DeltaWinPp": -4.166666666666666,
+    "Ci95HalfPp": 5.40271080606101,
+    "DeltaFloor": -1.15,
+    "DeltaNext3Hp": -6.291666666666667
+  },
+  {
+    "CardId": "Fishtail",
+    "CardName": "\u7529\u5C3E",
+    "Pairs": 240,
+    "TakeWins": 189,
+    "SkipWins": 200,
+    "DeltaWinPp": -4.583333333333333,
+    "Ci95HalfPp": 5.929443254098965,
+    "DeltaFloor": -0.16666666666666666,
+    "DeltaNext3Hp": -1.8583333333333334
+  },
+  {
+    "CardId": "EmergencyBrake",
+    "CardName": "\u6025\u5239",
+    "Pairs": 240,
+    "TakeWins": 186,
+    "SkipWins": 200,
+    "DeltaWinPp": -5.833333333333333,
+    "Ci95HalfPp": 5.854850135308931,
+    "DeltaFloor": -0.8458333333333333,
+    "DeltaNext3Hp": -0.8416666666666667
+  },
+  {
+    "CardId": "SunsFall",
+    "CardName": "\u843D\u65E5",
+    "Pairs": 240,
+    "TakeWins": 186,
+    "SkipWins": 200,
+    "DeltaWinPp": -5.833333333333333,
+    "Ci95HalfPp": 5.500987190049256,
+    "DeltaFloor": -0.7791666666666667,
+    "DeltaNext3Hp": -5.183333333333334
+  },
+  {
+    "CardId": "SelfImmolation",
+    "CardName": "\u711A\u8EAB",
+    "Pairs": 240,
+    "TakeWins": 184,
+    "SkipWins": 200,
+    "DeltaWinPp": -6.666666666666667,
+    "Ci95HalfPp": 5.840533910113323,
+    "DeltaFloor": -0.8791666666666667,
+    "DeltaNext3Hp": -7.5125
+  },
+  {
+    "CardId": "BurningHeart",
+    "CardName": "\u711A\u5FC3",
+    "Pairs": 240,
+    "TakeWins": 181,
+    "SkipWins": 200,
+    "DeltaWinPp": -7.916666666666666,
+    "Ci95HalfPp": 6.096515588801544,
+    "DeltaFloor": -0.6583333333333333,
+    "DeltaNext3Hp": -9.6625
+  },
+  {
+    "CardId": "ShatterDespair",
+    "CardName": "\u51FB\u788E\u7EDD\u671B",
+    "Pairs": 240,
+    "TakeWins": 85,
+    "SkipWins": 200,
+    "DeltaWinPp": -47.91666666666667,
+    "Ci95HalfPp": 7.034957459204187,
+    "DeltaFloor": -10.583333333333334,
+    "DeltaNext3Hp": -17.233333333333334
+  }
+]

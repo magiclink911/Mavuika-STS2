@@ -2,6 +2,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using BaseLib.Abstracts;
 using BaseLib.Utils;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -61,32 +62,54 @@ public class NightLordsGift() : MavuikaCard(1, CardType.Skill, CardRarity.Rare, 
     }
 }
 
-/// <summary>英杰之焰：伤害等于当前夜魂的一半，不消耗夜魂。</summary>
-public class HeroicFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
+/// <summary>英杰之焰：0 费稀有技能（消耗），从抽牌堆选择 1(2) 张牌加入手牌，获得 5 点夜魂。</summary>
+public class HeroicFlame() : MavuikaCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
-
-    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        ModCardVars.ComputedDamage(
-            "LiveDamage",
-            static ctx => ctx.IsCardInCombat && ctx.Player is not null
-                ? Math.Floor(Nightsoul.Get(ctx.Player) / 2m)
-                : 0m,
-            baseValue: 0m)
+        new CardsVar(1),
+        new DynamicVar("NightsoulGain", 5m)
     ];
+
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var amount = Math.Floor(Nightsoul.Get(Owner) / 2m);
+        var maxSelect = DynamicVars.Cards.IntValue;
+        var drawPile = PileType.Draw.GetPile(Owner);
+        if (drawPile.Cards.Count > 0 && maxSelect > 0)
+        {
+            var picked = cardPlay.IsAutoPlay || choiceContext is ThrowingPlayerChoiceContext
+                ? drawPile.Cards.Take(maxSelect).ToList()
+                : (await CardSelectCmd.FromCombatPile(
+                    choiceContext,
+                    drawPile,
+                    Owner,
+                    new CardSelectorPrefs(SelectionScreenPrompt, 0, maxSelect),
+                    _ => true)).ToList();
 
-        await DamageCmd.Attack(amount)
-            .FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState!)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
+            foreach (var card in picked)
+            {
+                if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+                {
+                    break;
+                }
+
+                if (card.Pile?.Type != PileType.Draw)
+                {
+                    continue;
+                }
+
+                await CardPileCmd.Add(card, PileType.Hand);
+            }
+        }
+
+        if (!CombatManager.Instance.IsOverOrEnding && !Owner.Creature.IsDead)
+        {
+            await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
+        }
     }
 }
 
@@ -237,10 +260,10 @@ public class StrongestNameHandler() : CustomSingletonModel(HookType.Combat)
     }
 }
 
-/// <summary>焚心：每当你失去生命，对所有敌人造成伤害。</summary>
+/// <summary>焚心：每当你失去生命，对所有敌人造成伤害（受力量影响，不触发荆棘等受击反伤）。</summary>
 public class BurningHeart() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Unpowered)];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 
@@ -254,13 +277,21 @@ public class BurningHeart() : MavuikaCard(1, CardType.Power, CardRarity.Rare, Ta
 /// <summary>焚心的能力本体。</summary>
 public class BurningHeartPower : Powers.MavuikaPower
 {
+    private bool _resolving;
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _resolving = false;
+    }
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
     {
-        if (creature != Owner || delta >= 0)
+        if (_resolving || creature != Owner || delta >= 0 || Owner.IsDead || CombatManager.Instance.IsOverOrEnding)
         {
             return;
         }
@@ -271,13 +302,33 @@ public class BurningHeartPower : Powers.MavuikaPower
             return;
         }
 
-        Flash();
+        var targets = combatState.Enemies.Where(e => e.IsAlive).ToList();
+        if (targets.Count == 0)
+        {
+            return;
+        }
 
-        await CreatureCmd.Damage(
-            new ThrowingPlayerChoiceContext(),
-            combatState.Enemies,
-            Amount,
-            ValueProp.Move,
-            Owner);
+        var strength = Owner.GetPower<StrengthPower>()?.Amount ?? 0m;
+        var damage = Math.Max(0m, Amount + strength);
+        if (damage <= 0m)
+        {
+            return;
+        }
+
+        _resolving = true;
+        try
+        {
+            Flash();
+            await CreatureCmd.Damage(
+                new ThrowingPlayerChoiceContext(),
+                targets,
+                damage,
+                ValueProp.Unpowered,
+                Owner);
+        }
+        finally
+        {
+            _resolving = false;
+        }
     }
 }

@@ -15,27 +15,34 @@ using STS2RitsuLib.Cards.DynamicVars;
 namespace Mavuika.MavuikaCode.Cards;
 
 /// <summary>落日：伤害等于本场战斗累计获得的夜魂值（通过 CombatTracker 官方次级资源监听记账）。</summary>
-public class SunsFall() : MavuikaCard(3, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+/// <summary>落日：2 费稀有单体攻击，造成 7(8) 点伤害，当前每有 10 点夜魂额外造成 1 次伤害。</summary>
+public class SunsFall() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    public const int NightsoulPerExtraHit = 10;
+
+    protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) >= NightsoulPerExtraHit;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        ModCardVars.ComputedDamage(
-            "LiveDamage",
-            static ctx => !ctx.IsCardInCombat || ctx.Player is null
-                ? 0m
-                : CombatTracker.TotalNightsoulGained(ctx.Player, ctx.CombatState),
+        new DamageVar(7m, ValueProp.Move),
+        ModCardVars.Computed(
+            "ExtraHits",
+            static ctx => ctx.IsCardInCombat && ctx.Player is not null
+                ? Nightsoul.Get(ctx.Player) / NightsoulPerExtraHit
+                : 0m,
             baseValue: 0m)
     ];
+
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var amount = (decimal)CombatTracker.TotalNightsoulGained(Owner, CombatState);
+        var extra = Nightsoul.Get(Owner) / NightsoulPerExtraHit;
 
-        await DamageCmd.Attack(amount)
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(1 + extra)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
@@ -51,6 +58,7 @@ public class PhlogistonSurge() : MavuikaCard(3, CardType.Skill, CardRarity.Rare,
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         EnergyHoverTip
     ];
 
@@ -158,41 +166,122 @@ public class WhoDaresStop() : MavuikaCard(4, CardType.Skill, CardRarity.Rare, Ta
     }
 }
 
-/// <summary>无尽赛道：每次洗牌往抽牌堆塞燃素。</summary>
-public class EndlessTrack() : MavuikaCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+/// <summary>无尽赛道：2 费稀有驰轮车能力，每打出 1 张驰轮车牌获得 3(4) 点格挡，每打出 1 张燃素获得 1(2) 点格挡。</summary>
+public class EndlessTrack() : MavuikaCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromCard<Phlogiston>()];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Count", 3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("VehicleBlock", 3m),
+        new DynamicVar("PhlogistonBlock", 1m)
+    ];
 
-    protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(2m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars["VehicleBlock"].UpgradeValueBy(1m);
+        DynamicVars["PhlogistonBlock"].UpgradeValueBy(1m);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<EndlessTrackPower>(
-            choiceContext, Owner.Creature, DynamicVars["Count"].BaseValue, Owner.Creature, this);
+        if (Owner.Creature.GetPower<EndlessTrackPower>() is { } existing && existing.Amount > 0)
+        {
+            await existing.GrantForVehicleAsync();
+        }
+
+        var vBlock = DynamicVars["VehicleBlock"].BaseValue;
+        var pBlock = DynamicVars["PhlogistonBlock"].BaseValue;
+        var power = await PowerCmd.Apply<EndlessTrackPower>(
+            choiceContext, Owner.Creature, vBlock, Owner.Creature, this);
+        power?.AddRates(vBlock, pBlock);
+        power?.IgnoreSelfOnce(this);
     }
 }
 
-/// <summary>无尽赛道的本体。</summary>
+/// <summary>无尽赛道的本体：每打出驰轮车牌或燃素时获得对应格挡（支持多张不同升级叠加）。</summary>
 public class EndlessTrackPower : Powers.MavuikaPower
 {
+    private decimal _vehicleBlock;
+    private decimal _phlogistonBlock;
+    private HashSet<CardModel> _ignoredCards = new();
+
+    protected override void AfterCloned()
+    {
+        base.AfterCloned();
+        _vehicleBlock = 0m;
+        _phlogistonBlock = 0m;
+        _ignoredCards = new HashSet<CardModel>();
+    }
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterShuffle(PlayerChoiceContext choiceContext, Player player)
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("VehicleBlock", 3m),
+        new DynamicVar("PhlogistonBlock", 1m)
+    ];
+
+    private decimal VehicleBlockRate => _vehicleBlock > 0m ? _vehicleBlock : Amount;
+    private decimal PhlogistonBlockRate => _phlogistonBlock > 0m ? _phlogistonBlock : Math.Max(1m, Math.Floor(Amount / 3m));
+
+    public void AddRates(decimal vehicleBlock, decimal phlogistonBlock)
     {
-        if (Owner.Player is not { } owner || player != owner)
+        _vehicleBlock += vehicleBlock;
+        _phlogistonBlock += phlogistonBlock;
+        DynamicVars["VehicleBlock"].BaseValue = _vehicleBlock;
+        DynamicVars["PhlogistonBlock"].BaseValue = _phlogistonBlock;
+        InvokeDisplayAmountChanged();
+    }
+
+    public void IgnoreSelfOnce(CardModel card) => _ignoredCards.Add(card);
+
+    public async Task GrantForVehicleAsync()
+    {
+        if (Owner.IsDead || VehicleBlockRate <= 0m)
         {
             return;
         }
 
         Flash();
-        await PhlogistonFactory.Push(
-            choiceContext, owner, (int)Amount, false, topOfDeck: false);
+        await CreatureCmd.GainBlock(Owner, VehicleBlockRate, ValueProp.Unpowered, null);
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        if (Owner.IsDead || cardPlay.Card.Owner?.Creature != Owner)
+        {
+            return;
+        }
+
+        if (_ignoredCards.Remove(cardPlay.Card))
+        {
+            return;
+        }
+
+        var block = 0m;
+        if (cardPlay.Card.Keywords.Contains(MavuikaKeywords.Flamestrider))
+        {
+            block += VehicleBlockRate;
+        }
+
+        if (cardPlay.Card is Phlogiston)
+        {
+            block += PhlogistonBlockRate;
+        }
+
+        if (block <= 0m)
+        {
+            return;
+        }
+
+        Flash();
+        await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
     }
 }
 
@@ -215,7 +304,7 @@ public class LeyLineCommunion() : MavuikaCard(2, CardType.Power, CardRarity.Unco
     }
 }
 
-/// <summary>沟通地脉的本体：累计获得的夜魂每满 30 触发。</summary>
+/// <summary>沟通地脉的本体：每张独立实例化，各自从 0/30 累计获得的夜魂，每满 30 独立触发。</summary>
 public class LeyLineCommunionPower : Powers.MavuikaPower
 {
     private int _accumulated;
@@ -230,7 +319,9 @@ public class LeyLineCommunionPower : Powers.MavuikaPower
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    /// <summary>图标上显示累计获得的夜魂。</summary>
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
+
+    /// <summary>图标上显示本张沟通地脉独立累计获得的夜魂。</summary>
     public override int DisplayAmount => _accumulated;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -248,31 +339,48 @@ public class LeyLineCommunionPower : Powers.MavuikaPower
 
     public void SyncAccumulatedDisplay()
     {
-        var stacks = Math.Max(1, (int)Amount);
         DynamicVars["Accumulated"].BaseValue = _accumulated;
-        DynamicVars["EnergyGain"].BaseValue = 2m * stacks;
-        DynamicVars["CardsGain"].BaseValue = 2m * stacks;
+        DynamicVars["EnergyGain"].BaseValue = 2m;
+        DynamicVars["CardsGain"].BaseValue = 2m;
         InvokeDisplayAmountChanged();
     }
 
     public static async Task OnGained(Player player, decimal amount)
     {
-        if (amount <= 0 || player.Creature.GetPower<LeyLineCommunionPower>() is not { } power)
+        if (amount <= 0)
         {
             return;
         }
 
-        power._accumulated += (int)amount;
-        power.SyncAccumulatedDisplay();
-
-        var stacks = Math.Max(1, (int)power.Amount);
-        while (power._accumulated >= LeyLineCommunion.Threshold)
+        var powers = player.Creature.Powers.OfType<LeyLineCommunionPower>().ToList();
+        if (powers.Count == 0)
         {
-            power._accumulated -= LeyLineCommunion.Threshold;
+            return;
+        }
+
+        foreach (var power in powers)
+        {
+            if (CombatManager.Instance.IsOverOrEnding || player.Creature.IsDead)
+            {
+                break;
+            }
+
+            power._accumulated += (int)amount;
             power.SyncAccumulatedDisplay();
-            power.Flash();
-            await PlayerCmd.GainEnergy(2 * stacks, player);
-            await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), 2m * stacks, player);
+
+            while (power._accumulated >= LeyLineCommunion.Threshold)
+            {
+                if (CombatManager.Instance.IsOverOrEnding || player.Creature.IsDead)
+                {
+                    break;
+                }
+
+                power._accumulated -= LeyLineCommunion.Threshold;
+                power.SyncAccumulatedDisplay();
+                power.Flash();
+                await PlayerCmd.GainEnergy(2, player);
+                await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(), 2m, player);
+            }
         }
     }
 }

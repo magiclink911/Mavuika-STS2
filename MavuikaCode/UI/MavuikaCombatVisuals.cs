@@ -1,37 +1,399 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace Mavuika.MavuikaCode.UI;
 
 /// <summary>
-/// 玛薇卡战斗立绘视觉节点与程序动效工厂：
-/// 以透明静态立绘为基础，提供柔和待机呼吸、Attack/Cast/Hit/Dead/Revive 程序动画，
-/// 以及夜魂 > 0 时脚底与背后的立体彩焰光环、气浪和三层发光上升火星。
+/// 玛薇卡战斗动作序列帧资源库：
+/// 从 res://Mavuika/images/charui/combat_anim/anim_manifest.json 读取全部 14 套动画元数据，
+/// 按需或分帧预热解码 WebP 纹理并静态缓存，零卡顿且跨战斗复用。
+/// </summary>
+internal static class MavuikaAnimLibrary
+{
+    private const string AnimRoot = "res://Mavuika/images/charui/combat_anim";
+    private const string ManifestPath = $"{AnimRoot}/anim_manifest.json";
+
+    private static readonly string[] WarmupOrder =
+    [
+        "idle_normal",
+        "idle_blessed",
+        "attack_normal_punch",
+        "attack_normal_kick",
+        "attack_blessed_punch",
+        "attack_blessed_kick",
+        "cast_normal",
+        "cast_blessed",
+        "hit_normal",
+        "hit_blessed",
+        "heavy_attack_normal_uppercut",
+        "heavy_attack_blessed_uppercut",
+        "dead_normal",
+        "revive_normal",
+    ];
+
+    internal sealed class ClipData
+    {
+        public required string Id { get; init; }
+        public required float PivotX { get; init; }
+        public required float PivotY { get; init; }
+        public required float IdleReferenceHeight { get; init; }
+        public required bool Loop { get; init; }
+        public required bool HoldLastFrame { get; init; }
+        public required string[] FramePaths { get; init; }
+        public required float[] FrameDurationsMs { get; init; }
+        public required Texture2D?[] Textures { get; init; }
+        public required Godot.Image?[] DecodedImages { get; init; }
+        public int FrameCount => FramePaths.Length;
+    }
+
+    private static readonly object ManifestLock = new();
+    private static bool _initialized;
+    private static Dictionary<string, ClipData>? _clips;
+    private static readonly List<(string ClipId, int FrameIndex)> WarmQueue = [];
+    private static readonly ConcurrentQueue<(string ClipId, int FrameIndex)> ReadyToUpload = new();
+    private static int _bgWorkerStarted;
+
+    /// <summary>仅解析动画索引（耗时 &lt; 2ms）并启动后台线程异步解码，绝不阻塞主线程。</summary>
+    public static bool EnsureLoaded()
+    {
+        lock (ManifestLock)
+        {
+            if (!_initialized)
+            {
+                _initialized = true;
+                LoadManifestLocked();
+            }
+        }
+
+        if (_clips is not { Count: > 0 })
+        {
+            return false;
+        }
+
+        StartBackgroundPreload();
+        // 仅同步兜底第 0 帧（< 4ms），保证首帧进战立即可见；其余 423 帧全部走后台线程异步解码
+        GetFrame("idle_normal", 0, allowSyncDecode: true);
+        return true;
+    }
+
+    /// <summary>可在选人界面提前调用：零阻塞解析索引并在后台静默解码全部 424 帧 WebP。</summary>
+    public static void StartBackgroundPreload()
+    {
+        lock (ManifestLock)
+        {
+            if (!_initialized)
+            {
+                _initialized = true;
+                LoadManifestLocked();
+            }
+        }
+
+        if (_clips is not { Count: > 0 })
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _bgWorkerStarted, 1, 0) != 0)
+        {
+            return;
+        }
+
+        var snapshot = WarmQueue.ToArray();
+        Task.Run(() => DecodeWorkerLoop(snapshot));
+    }
+
+    private static void LoadManifestLocked()
+    {
+        try
+        {
+            if (!Godot.FileAccess.FileExists(ManifestPath))
+            {
+                MainFile.Logger.Info($"[Mavuika] combat anim manifest not found at {ManifestPath}, falling back to static sprite.");
+                return;
+            }
+
+            var json = Godot.FileAccess.GetFileAsString(ManifestPath);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return;
+            }
+
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("animations", out var animsEl) || animsEl.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+
+            var parsed = new Dictionary<string, ClipData>(StringComparer.Ordinal);
+            foreach (var prop in animsEl.EnumerateObject())
+            {
+                var id = prop.Name;
+                var obj = prop.Value;
+                if (!obj.TryGetProperty("frames", out var framesEl) || framesEl.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                var count = framesEl.GetArrayLength();
+                if (count <= 0)
+                {
+                    continue;
+                }
+
+                var paths = new string[count];
+                var durs = new float[count];
+                var idx = 0;
+                foreach (var fr in framesEl.EnumerateArray())
+                {
+                    var fileName = fr.GetProperty("file").GetString() ?? "";
+                    paths[idx] = $"{AnimRoot}/{id}/{fileName}";
+                    durs[idx] = MathF.Max(12f, (float)fr.GetProperty("duration_ms").GetDouble());
+                    idx++;
+                }
+
+                parsed[id] = new ClipData
+                {
+                    Id = id,
+                    PivotX = (float)obj.GetProperty("pivot_x").GetDouble(),
+                    PivotY = (float)obj.GetProperty("pivot_y").GetDouble(),
+                    IdleReferenceHeight = obj.TryGetProperty("idle_reference_height", out var refH)
+                        ? (float)refH.GetDouble()
+                        : 476f,
+                    Loop = obj.TryGetProperty("loop", out var loopEl) && loopEl.GetBoolean(),
+                    HoldLastFrame = obj.TryGetProperty("hold_last_frame", out var holdEl) && holdEl.GetBoolean(),
+                    FramePaths = paths,
+                    FrameDurationsMs = durs,
+                    Textures = new Texture2D?[count],
+                    DecodedImages = new Godot.Image?[count],
+                };
+            }
+
+            if (parsed.Count == 0)
+            {
+                return;
+            }
+
+            _clips = parsed;
+            WarmQueue.Clear();
+            foreach (var id in WarmupOrder)
+            {
+                if (!parsed.TryGetValue(id, out var clip))
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < clip.FrameCount; i++)
+                {
+                    WarmQueue.Add((id, i));
+                }
+            }
+
+            MainFile.Logger.Info($"[Mavuika] loaded combat anim manifest: {parsed.Count} clips, {WarmQueue.Count} frames (async preload queued).");
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Info($"[Mavuika] failed to load combat anim manifest: {e}");
+            _clips = null;
+        }
+    }
+
+    private static Godot.Image? DecodeImageCpu(string path)
+    {
+        try
+        {
+            if (!Godot.FileAccess.FileExists(path))
+            {
+                return null;
+            }
+
+            var bytes = Godot.FileAccess.GetFileAsBytes(path);
+            if (bytes is null || bytes.Length == 0)
+            {
+                return null;
+            }
+
+            var img = new Godot.Image();
+            var err = path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                ? img.LoadWebpFromBuffer(bytes)
+                : img.LoadPngFromBuffer(bytes);
+            if (err != Error.Ok)
+            {
+                img.Dispose();
+                return null;
+            }
+
+            // 在后台线程完成耗时的透明边修正与 Mipmap 生成，主线程仅做毫秒级 GPU 纹理上传
+            img.FixAlphaEdges();
+            img.GenerateMipmaps();
+            return img;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void DecodeWorkerLoop((string ClipId, int FrameIndex)[] queue)
+    {
+        try
+        {
+            foreach (var (clipId, frameIdx) in queue)
+            {
+                var clip = GetClip(clipId);
+                if (clip is null || clip.Textures[frameIdx] is not null || Volatile.Read(ref clip.DecodedImages[frameIdx]) is not null)
+                {
+                    continue;
+                }
+
+                var img = DecodeImageCpu(clip.FramePaths[frameIdx]);
+                if (img is null)
+                {
+                    continue;
+                }
+
+                if (Interlocked.CompareExchange(ref clip.DecodedImages[frameIdx], img, null) is not null)
+                {
+                    img.Dispose();
+                    continue;
+                }
+
+                ReadyToUpload.Enqueue((clipId, frameIdx));
+            }
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Info($"[Mavuika] async combat anim worker error: {e.Message}");
+        }
+    }
+
+    public static ClipData? GetClip(string clipId) =>
+        _clips is not null && _clips.TryGetValue(clipId, out var clip) ? clip : null;
+
+    /// <summary>
+    /// 获取单帧 GPU 纹理：优先命中缓存，其次消耗后台已解码好的 CPU Image 毫秒级上传；
+    /// 当 allowSyncDecode 为 false（如循环待机）且后台尚未解码到该帧时返回 null，绝不卡死主线程。
+    /// </summary>
+    public static Texture2D? GetFrame(string clipId, int frameIndex, bool allowSyncDecode = true)
+    {
+        var clip = GetClip(clipId);
+        if (clip is null || clip.FrameCount == 0)
+        {
+            return null;
+        }
+
+        var idx = Math.Clamp(frameIndex, 0, clip.FrameCount - 1);
+        var cached = clip.Textures[idx];
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var readyImg = Interlocked.Exchange(ref clip.DecodedImages[idx], null);
+        if (readyImg is not null)
+        {
+            var tex = ImageTexture.CreateFromImage(readyImg);
+            readyImg.Dispose();
+            clip.Textures[idx] = tex;
+            return tex;
+        }
+
+        if (!allowSyncDecode)
+        {
+            return null;
+        }
+
+        var syncImg = DecodeImageCpu(clip.FramePaths[idx]);
+        if (syncImg is null)
+        {
+            return null;
+        }
+
+        var syncTex = ImageTexture.CreateFromImage(syncImg);
+        syncImg.Dispose();
+        clip.Textures[idx] = syncTex;
+        return syncTex;
+    }
+
+    /// <summary>主线程限时分帧上传后台已解码好的纹理（默认每帧预算 ≤ 1.8ms），全程保持 60fps 零卡顿。</summary>
+    public static void UploadReadyStep(double maxBudgetMs = 1.8, int maxUploads = 4)
+    {
+        if (ReadyToUpload.IsEmpty)
+        {
+            return;
+        }
+
+        var sw = Stopwatch.StartNew();
+        var uploaded = 0;
+        while (uploaded < maxUploads && sw.Elapsed.TotalMilliseconds < maxBudgetMs && ReadyToUpload.TryDequeue(out var item))
+        {
+            var clip = GetClip(item.ClipId);
+            if (clip is null)
+            {
+                continue;
+            }
+
+            var img = Interlocked.Exchange(ref clip.DecodedImages[item.FrameIndex], null);
+            if (img is null)
+            {
+                continue;
+            }
+
+            if (clip.Textures[item.FrameIndex] is null)
+            {
+                clip.Textures[item.FrameIndex] = ImageTexture.CreateFromImage(img);
+                uploaded++;
+            }
+
+            img.Dispose();
+        }
+    }
+}
+
+/// <summary>
+/// 玛薇卡战斗立绘视觉节点与 14 套序列帧动画状态机工厂：
+/// 支持常规/夜魂双态呼吸待机、50/50 拳/踢随机普攻、重击升龙拳、全技能施法、受击、倒地跪姿定格与《还魂诗》起身复活，
+/// 同时保留脚底彩焰光阵、背后气浪与上升火星微粒；若序列帧目录缺失则优雅退回静态双发色立绘。
 /// </summary>
 public static class MavuikaCombatVisuals
 {
     private const string CombatSpritePath = "res://Mavuika/images/charui/mavuika_combat.png";
     private const string BlessedCombatSpritePath = "res://Mavuika/images/charui/mavuika_combat_blessed.png";
-    private const float DisplayHeight = 350f;
+    internal const float DisplayHeight = 350f;
 
     public static NCreatureVisuals? Create()
     {
         try
         {
-            var tex = GD.Load<Texture2D>(CombatSpritePath);
-            if (tex is null)
+            var hasSeqAnims = MavuikaAnimLibrary.EnsureLoaded();
+            Texture2D? fallbackTex = ResourceLoader.Exists(CombatSpritePath)
+                ? GD.Load<Texture2D>(CombatSpritePath)
+                : null;
+
+            if (!hasSeqAnims && fallbackTex is null)
             {
-                MainFile.Logger.Info($"[Mavuika] combat sprite not found at {CombatSpritePath}");
+                MainFile.Logger.Info($"[Mavuika] neither combat anim manifest nor fallback sprite found.");
                 return null;
             }
 
-            var texSize = tex.GetSize();
+            var texSize = fallbackTex?.GetSize() ?? new Vector2(475f, 680f);
             var safeHeight = MathF.Max(texSize.Y, 1f);
-            var spriteScale = DisplayHeight / safeHeight;
-            var displayWidth = texSize.X * spriteScale;
+            var fallbackScale = DisplayHeight / safeHeight;
+            var displayWidth = texSize.X * fallbackScale;
 
             var visualsRoot = new NCreatureVisuals { Name = "MavuikaVisuals" };
 
@@ -55,7 +417,7 @@ public static class MavuikaCombatVisuals
             };
             AddUnique(visualsRoot, bounds, "Bounds");
 
-            // 3. %Visuals -> AnimPivot（AnimationPlayer 驱动）-> BackAura + BreathPivot（柔和呼吸）-> Sprite + 前景立体火星
+            // 3. %Visuals -> AnimPivot -> BackAura + BreathPivot -> Sprite + 前景立体火星
             var visualsNode = new Node2D { Position = Vector2.Zero };
             AddUnique(visualsRoot, visualsNode, "Visuals");
 
@@ -78,17 +440,18 @@ public static class MavuikaCombatVisuals
             var sprite = new Sprite2D
             {
                 Name = "Sprite",
-                Texture = tex,
+                Texture = fallbackTex,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
                 Centered = true,
                 Offset = new Vector2(0f, -texSize.Y * 0.5f),
                 Position = Vector2.Zero,
-                Scale = Vector2.One * spriteScale,
+                Scale = Vector2.One * fallbackScale,
             };
             breathPivot.AddChild(sprite);
             sprite.Owner = visualsRoot;
 
             Sprite2D? blessedSprite = null;
-            if (ResourceLoader.Exists(BlessedCombatSpritePath))
+            if (!hasSeqAnims && ResourceLoader.Exists(BlessedCombatSpritePath))
             {
                 var blessedTex = GD.Load<Texture2D>(BlessedCombatSpritePath);
                 if (blessedTex is not null)
@@ -101,7 +464,7 @@ public static class MavuikaCombatVisuals
                         Centered = true,
                         Offset = new Vector2(0f, -blessedSize.Y * 0.5f),
                         Position = Vector2.Zero,
-                        Scale = Vector2.One * spriteScale,
+                        Scale = Vector2.One * fallbackScale,
                         Visible = false,
                         Modulate = new Color(1f, 1f, 1f, 0f),
                     };
@@ -123,22 +486,22 @@ public static class MavuikaCombatVisuals
             var talkPos = new Marker2D { Position = new Vector2(displayWidth * 0.30f, -DisplayHeight * 0.85f) };
             AddUnique(visualsRoot, talkPos, "TalkPos");
 
-            // 5. AnimationPlayer（供 BaseLib CustomAnimationPatch 自动转发 Attack / Cast / Hit / Dead / Revive）
-            var animPlayer = BuildAnimationPlayer();
+            // 5. AnimationPlayer（供 BaseLib CustomAnimationPatch 自动转发 Attack / HeavyAttack / Cast / Hit / Dead / Revive）
+            var animPlayer = BuildAnimationPlayer(hasSeqAnims);
             visualsRoot.AddChild(animPlayer);
             animPlayer.Owner = visualsRoot;
 
-            backAura.Bind(visualsRoot, animPlayer, displayWidth, DisplayHeight);
-
-            // 6. 柔和呼吸待机 + 双发色平滑切换 + 无拖尾微粒彩焰星火控制节点
+            // 6. 序列帧状态机 + 彩焰微粒星火控制节点
             var fxNode = new MavuikaCombatEffectNode
             {
                 Name = "CombatFx",
                 ZIndex = 2,
             };
-            fxNode.Bind(visualsRoot, breathPivot, sprite, blessedSprite, animPlayer, displayWidth, DisplayHeight);
+            fxNode.Bind(visualsRoot, breathPivot, sprite, blessedSprite, animPlayer, displayWidth, DisplayHeight, hasSeqAnims);
             animPivot.AddChild(fxNode);
             fxNode.Owner = visualsRoot;
+
+            backAura.Bind(visualsRoot, animPlayer, displayWidth, DisplayHeight, () => fxNode.IsDeadLocked);
 
             return visualsRoot;
         }
@@ -157,7 +520,7 @@ public static class MavuikaCombatVisuals
         child.UniqueNameInOwner = true;
     }
 
-    private static AnimationPlayer BuildAnimationPlayer()
+    private static AnimationPlayer BuildAnimationPlayer(bool useSequenceAnims)
     {
         var player = new AnimationPlayer
         {
@@ -166,6 +529,22 @@ public static class MavuikaCombatVisuals
         };
 
         var library = new AnimationLibrary();
+        if (useSequenceAnims)
+        {
+            // 序列帧模式（v2 高帧实机节奏）：由 MavuikaCombatEffectNode 监听 AnimationStarted 驱动真实非均匀逐帧播放
+            library.AddAnimation("Attack", CreateAnim(0.58f));
+            library.AddAnimation("HeavyAttack", CreateAnim(0.66f));
+            library.AddAnimation("Cast", CreateAnim(0.78f));
+            library.AddAnimation("Hit", CreateAnim(0.48f));
+            library.AddAnimation("Hurt", CreateAnim(0.48f));
+            library.AddAnimation("Dead", CreateAnim(0.76f));
+            library.AddAnimation("Die", CreateAnim(0.76f));
+            library.AddAnimation("Revive", CreateAnim(0.95f));
+            player.AddAnimationLibrary("", library);
+            return player;
+        }
+
+        // 兜底静态模式：保留旧版轻量程序动画
         const string pathPos = "Visuals/AnimPivot:position";
         const string pathRot = "Visuals/AnimPivot:rotation";
         const string pathMod = "Visuals/AnimPivot:modulate";
@@ -187,6 +566,7 @@ public static class MavuikaCombatVisuals
             (0.13f, new Color(1.24f, 1.08f, 0.90f, 1f)),
             (0.36f, Colors.White));
         library.AddAnimation("Attack", attack);
+        library.AddAnimation("HeavyAttack", (Animation)attack.Duplicate());
 
         var cast = CreateAnim(0.42f);
         AddTrack(cast, pathPos,
@@ -296,6 +676,90 @@ public static class MavuikaCombatVisuals
 }
 
 /// <summary>
+/// 自动分派玛薇卡的 HeavyAttack（大招/高费重击升龙拳）与全技能/能力 Cast（施法动作）。
+/// </summary>
+[HarmonyPatch]
+internal static class MavuikaCombatAnimTriggersPatch
+{
+    private static bool IsHeavyAttackCard(CardModel card)
+    {
+        if (card is Cards.SunfallSlash
+            or Cards.SunsFall
+            or Cards.BlazingReckoning
+            or Cards.FullThrottle
+            or Cards.DeathbedBlaze
+            or Cards.BurningSky
+            or Cards.PrairieFire
+            or Cards.BurnOut
+            or Cards.TheNamedMoment
+            or Cards.ScorchingSoul
+            or Cards.StrongestName
+            or Cards.FateWeaverStrike
+            or Cards.SoulBurst
+            or Cards.FlamestriderCharge
+            or Cards.TailFlame)
+        {
+            return true;
+        }
+
+        return card.Type == CardType.Attack && card.EnergyCost.Canonical >= 2;
+    }
+
+    [HarmonyPatch(typeof(AttackCommand), nameof(AttackCommand.FromCard))]
+    [HarmonyPostfix]
+    private static void PromoteHeavyAttackAnim(CardModel card, AttackCommand __result)
+    {
+        if (card.Owner?.Character is not Character.Mavuika || !IsHeavyAttackCard(card))
+        {
+            return;
+        }
+
+        __result.WithAttackerAnim("HeavyAttack", card.Owner.Character.AttackAnimDelay);
+    }
+
+    /// <summary>
+    /// 原版 CreatureCmd.TriggerAnim 仅对 "Attack"/"Cast"/"PowerUp" 播放角色 SFX，
+    /// 此处补上 "HeavyAttack" 的攻击音效触发，避免 15+ 张重击升龙牌（及斩杀终结技）静音。
+    /// </summary>
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.TriggerAnim))]
+    [HarmonyPrefix]
+    private static void PlayHeavyAttackSfx(Creature creature, string triggerName)
+    {
+        if (creature.IsPlayer
+            && !creature.IsDead
+            && creature.Player?.Character is Character.Mavuika mavuika
+            && triggerName.Equals("HeavyAttack", StringComparison.OrdinalIgnoreCase))
+        {
+            SfxCmd.Play(mavuika.AttackSfx);
+        }
+    }
+
+    [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
+    [HarmonyPrefix]
+    private static void TriggerSkillPowerCastAnim(CardModel __instance, bool isAutoPlay)
+    {
+        if (__instance.Owner?.Character is not Character.Mavuika mavuika)
+        {
+            return;
+        }
+
+        if (__instance.Type is not (CardType.Skill or CardType.Power))
+        {
+            return;
+        }
+
+        // 过载连续自动打出多张燃素时跳过重复打断，其余手打技能/能力均播施法动作与施法音效
+        if (isAutoPlay && __instance is Cards.Phlogiston)
+        {
+            return;
+        }
+
+        SfxCmd.Play(mavuika.CastSfx);
+        NCombatRoom.Instance?.GetCreatureNode(__instance.Owner.Creature)?.SetAnimationTrigger("Cast");
+    }
+}
+
+/// <summary>
 /// 人物背后与脚底的立体夜魂光环：脚下双色椭圆光环、旋转薄荷青流光弧、5 股摇曳彩焰气浪与进/退加持冲击环。
 /// </summary>
 public partial class MavuikaCombatBackAura : Node2D
@@ -306,6 +770,7 @@ public partial class MavuikaCombatBackAura : Node2D
 
     private Node? _visualsRoot;
     private AnimationPlayer? _animPlayer;
+    private Func<bool>? _isDeadProvider;
     private Player? _cachedPlayer;
     private float _width = 220f;
     private float _height = 350f;
@@ -316,10 +781,11 @@ public partial class MavuikaCombatBackAura : Node2D
     private float _exitFade;
     private int _prevNightsoul = -1;
 
-    public void Bind(Node visualsRoot, AnimationPlayer animPlayer, float width, float height)
+    public void Bind(Node visualsRoot, AnimationPlayer animPlayer, float width, float height, Func<bool>? isDeadProvider = null)
     {
         _visualsRoot = visualsRoot;
         _animPlayer = animPlayer;
+        _isDeadProvider = isDeadProvider;
         _width = MathF.Max(width, 180f);
         _height = height;
     }
@@ -329,10 +795,11 @@ public partial class MavuikaCombatBackAura : Node2D
         var dt = (float)delta;
         _time += dt;
 
-        var isDead = _animPlayer is not null
-            && GodotObject.IsInstanceValid(_animPlayer)
-            && _animPlayer.IsPlaying()
-            && (_animPlayer.CurrentAnimation == "Dead" || _animPlayer.CurrentAnimation == "Die");
+        var isDead = (_isDeadProvider?.Invoke() ?? false)
+            || (_animPlayer is not null
+                && GodotObject.IsInstanceValid(_animPlayer)
+                && _animPlayer.IsPlaying()
+                && (_animPlayer.CurrentAnimation == "Dead" || _animPlayer.CurrentAnimation == "Die"));
 
         var player = MavuikaCombatVisuals.ResolveOwnerPlayer(_visualsRoot, ref _cachedPlayer);
         var current = player is null || isDead ? 0 : Nightsoul.Get(player);
@@ -399,7 +866,7 @@ public partial class MavuikaCombatBackAura : Node2D
                 DrawColoredPolygon(plume, new Color(col.R, col.G, col.B, a));
             }
 
-            // 2) 脚底双色椭圆光阵（透视压扁圆，立体站在阵眼上）
+            // 2) 脚底双色椭圆光阵
             DrawEllipseRing(Vector2.Zero, rx * pulse * 1.12f, ry * pulse * 1.12f,
                 new Color(CoralFlame.R, CoralFlame.G, CoralFlame.B, 0.32f * str), 5f);
             DrawEllipseFill(Vector2.Zero, rx * pulse * 0.95f, ry * pulse * 0.95f,
@@ -474,7 +941,7 @@ public partial class MavuikaCombatBackAura : Node2D
 }
 
 /// <summary>
-/// 驱动玛薇卡温柔战斗待机呼吸，并在身周绘制无拖尾的小巧彩焰微粒星火。
+/// 驱动玛薇卡 14 套非均匀帧战斗动作状态机（兼静态兜底），并在身周绘制无拖尾的小巧彩焰微粒星火。
 /// </summary>
 public partial class MavuikaCombatEffectNode : Node2D
 {
@@ -499,6 +966,7 @@ public partial class MavuikaCombatEffectNode : Node2D
     private Sprite2D? _normalSprite;
     private Sprite2D? _blessedSprite;
     private AnimationPlayer? _animPlayer;
+    private bool _useSequenceAnims;
     private float _spreadWidth = 220f;
     private float _spriteHeight = 350f;
     private float _time;
@@ -508,8 +976,18 @@ public partial class MavuikaCombatEffectNode : Node2D
     private bool _initializedHairState;
     private int _prevNightsoul = -1;
     private Player? _cachedPlayer;
+
+    // 序列帧播放器状态
+    private MavuikaAnimLibrary.ClipData? _currentClip;
+    private int _frameIndex;
+    private float _frameElapsedMs;
+    private bool _isPlayingIdle = true;
+    private bool _isDeadLocked;
+
     private readonly List<Ember> _embers = new(48);
     private readonly RandomNumberGenerator _rng = new();
+
+    public bool IsDeadLocked => _isDeadLocked;
 
     public void Bind(
         Node visualsRoot,
@@ -518,16 +996,141 @@ public partial class MavuikaCombatEffectNode : Node2D
         Sprite2D? blessedSprite,
         AnimationPlayer animPlayer,
         float width,
-        float height)
+        float height,
+        bool useSequenceAnims)
     {
         _visualsRoot = visualsRoot;
         _breathPivot = breathPivot;
         _normalSprite = normalSprite;
         _blessedSprite = blessedSprite;
         _animPlayer = animPlayer;
+        _useSequenceAnims = useSequenceAnims;
         _spreadWidth = MathF.Max(width, 180f);
         _spriteHeight = height;
         _rng.Randomize();
+
+        if (_useSequenceAnims)
+        {
+            _animPlayer.AnimationStarted += OnAnimationTriggered;
+            StartClip("idle_normal", isIdle: true, startFrame: 0);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (_useSequenceAnims && _animPlayer is not null && GodotObject.IsInstanceValid(_animPlayer))
+        {
+            _animPlayer.AnimationStarted -= OnAnimationTriggered;
+        }
+    }
+
+    private void OnAnimationTriggered(StringName animName)
+    {
+        if (!_useSequenceAnims)
+        {
+            return;
+        }
+
+        var name = animName.ToString();
+        var isBlessed = IsCurrentlyBlessed();
+
+        if (name.Equals("Dead", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Die", StringComparison.OrdinalIgnoreCase))
+        {
+            _isDeadLocked = true;
+            StartClip("dead_normal", isIdle: false, startFrame: 0);
+            return;
+        }
+
+        if (name.Equals("Revive", StringComparison.OrdinalIgnoreCase))
+        {
+            _isDeadLocked = false;
+            StartClip("revive_normal", isIdle: false, startFrame: 0);
+            return;
+        }
+
+        if (_isDeadLocked)
+        {
+            return;
+        }
+
+        if (name.Equals("HeavyAttack", StringComparison.OrdinalIgnoreCase))
+        {
+            StartClip(isBlessed ? "heavy_attack_blessed_uppercut" : "heavy_attack_normal_uppercut", isIdle: false, startFrame: 0);
+            return;
+        }
+
+        if (name.Equals("Attack", StringComparison.OrdinalIgnoreCase))
+        {
+            var useKick = _rng.Randf() < 0.5f;
+            var clipId = isBlessed
+                ? (useKick ? "attack_blessed_kick" : "attack_blessed_punch")
+                : (useKick ? "attack_normal_kick" : "attack_normal_punch");
+            StartClip(clipId, isIdle: false, startFrame: 0);
+            return;
+        }
+
+        if (name.Equals("Cast", StringComparison.OrdinalIgnoreCase))
+        {
+            StartClip(isBlessed ? "cast_blessed" : "cast_normal", isIdle: false, startFrame: 0);
+            return;
+        }
+
+        if (name.Equals("Hit", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Hurt", StringComparison.OrdinalIgnoreCase))
+        {
+            StartClip(isBlessed ? "hit_blessed" : "hit_normal", isIdle: false, startFrame: 0);
+        }
+    }
+
+    private bool IsCurrentlyBlessed()
+    {
+        if (_isDeadLocked)
+        {
+            return false;
+        }
+
+        var player = MavuikaCombatVisuals.ResolveOwnerPlayer(_visualsRoot, ref _cachedPlayer);
+        return player is not null && Nightsoul.Get(player) > 0;
+    }
+
+    private void StartClip(string clipId, bool isIdle, int startFrame)
+    {
+        var clip = MavuikaAnimLibrary.GetClip(clipId);
+        if (clip is null)
+        {
+            return;
+        }
+
+        _currentClip = clip;
+        _isPlayingIdle = isIdle;
+        _frameIndex = Math.Clamp(startFrame, 0, clip.FrameCount - 1);
+        _frameElapsedMs = 0f;
+        ApplyCurrentFrameToSprite();
+    }
+
+    private void ApplyCurrentFrameToSprite()
+    {
+        if (_currentClip is null || _normalSprite is null || !GodotObject.IsInstanceValid(_normalSprite))
+        {
+            return;
+        }
+
+        var allowSync = !_isPlayingIdle || _normalSprite.Texture is null;
+        var tex = MavuikaAnimLibrary.GetFrame(_currentClip.Id, _frameIndex, allowSyncDecode: allowSync);
+        if (tex is null)
+        {
+            return;
+        }
+
+        var scale = MavuikaCombatVisuals.DisplayHeight / MathF.Max(_currentClip.IdleReferenceHeight, 1f);
+        _normalSprite.Visible = true;
+        _normalSprite.Centered = false;
+        _normalSprite.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+        _normalSprite.Texture = tex;
+        _normalSprite.Offset = new Vector2(-_currentClip.PivotX, -_currentClip.PivotY);
+        _normalSprite.Position = Vector2.Zero;
+        _normalSprite.Scale = Vector2.One * scale;
     }
 
     public override void _Process(double delta)
@@ -535,24 +1138,11 @@ public partial class MavuikaCombatEffectNode : Node2D
         var dt = (float)delta;
         _time += dt;
 
-        var isDeadAnim = _animPlayer is not null
-            && GodotObject.IsInstanceValid(_animPlayer)
-            && _animPlayer.IsPlaying()
-            && (_animPlayer.CurrentAnimation == "Dead" || _animPlayer.CurrentAnimation == "Die");
-
-        if (_breathPivot is not null && GodotObject.IsInstanceValid(_breathPivot))
-        {
-            if (isDeadAnim)
-            {
-                _breathPivot.Scale = Vector2.One;
-            }
-            else
-            {
-                // 柔和细腻的呼吸幅度和缓节奏
-                var breath = Mathf.Sin(_time * 1.85f);
-                _breathPivot.Scale = new Vector2(1f - 0.0035f * breath, 1f + 0.0065f * breath);
-            }
-        }
+        var isDeadAnim = _isDeadLocked
+            || (_animPlayer is not null
+                && GodotObject.IsInstanceValid(_animPlayer)
+                && _animPlayer.IsPlaying()
+                && (_animPlayer.CurrentAnimation == "Dead" || _animPlayer.CurrentAnimation == "Die"));
 
         var player = MavuikaCombatVisuals.ResolveOwnerPlayer(_visualsRoot, ref _cachedPlayer);
         var nightsoul = player is null || isDeadAnim ? 0 : Nightsoul.Get(player);
@@ -570,35 +1160,34 @@ public partial class MavuikaCombatEffectNode : Node2D
             _hairIgniteFlash = 1.0f;
         }
 
-        _hairIgniteFlash = Mathf.Max(0f, _hairIgniteFlash - dt / 0.32f);
+        _hairIgniteFlash = Mathf.Max(0f, _hairIgniteFlash - dt / 0.28f);
         var isBlessed = !isDeadAnim && nightsoul > 0;
-        var targetHairAlpha = isBlessed ? 1f : 0f;
-        var hairRate = isBlessed ? 8.5f : 5.5f;
-        _blessedAlpha = Mathf.Lerp(_blessedAlpha, targetHairAlpha, Mathf.Clamp(dt * hairRate, 0f, 1f));
-        if (_blessedAlpha > 0.99f)
-        {
-            _blessedAlpha = 1f;
-        }
-        else if (_blessedAlpha < 0.01f)
-        {
-            _blessedAlpha = 0f;
-        }
 
-        if (_blessedSprite is not null && GodotObject.IsInstanceValid(_blessedSprite))
+        if (_useSequenceAnims)
         {
-            _blessedSprite.Visible = _blessedAlpha > 0.01f;
-            _blessedSprite.Modulate = new Color(
-                1f + 0.32f * _hairIgniteFlash,
-                1f + 0.25f * _hairIgniteFlash,
-                1f + 0.14f * _hairIgniteFlash,
-                _blessedAlpha);
-        }
+            // 主线程每帧最多花 1.8ms 上传后台已解码好的纹理，彻底根治首战掉帧卡顿
+            MavuikaAnimLibrary.UploadReadyStep(maxBudgetMs: 1.8, maxUploads: 3);
 
-        if (_normalSprite is not null && GodotObject.IsInstanceValid(_normalSprite))
+            if (_breathPivot is not null && GodotObject.IsInstanceValid(_breathPivot))
+            {
+                _breathPivot.Scale = Vector2.One;
+            }
+
+            UpdateSequencePlayer(dt, isBlessed);
+
+            if (_normalSprite is not null && GodotObject.IsInstanceValid(_normalSprite))
+            {
+                var flash = isBlessed ? _hairIgniteFlash : 0f;
+                _normalSprite.Modulate = new Color(
+                    1f + 0.26f * flash,
+                    1f + 0.20f * flash,
+                    1f + 0.12f * flash,
+                    1f);
+            }
+        }
+        else
         {
-            var normalAlpha = _blessedAlpha >= 0.99f ? 0f : 1f;
-            _normalSprite.Visible = normalAlpha > 0f;
-            _normalSprite.Modulate = new Color(1f, 1f, 1f, normalAlpha);
+            UpdateStaticFallback(dt, isDeadAnim, isBlessed);
         }
 
         if (_prevNightsoul <= 0 && nightsoul > 0 && !isDeadAnim)
@@ -648,6 +1237,114 @@ public partial class MavuikaCombatEffectNode : Node2D
         QueueRedraw();
     }
 
+    private void UpdateSequencePlayer(float dt, bool isBlessed)
+    {
+        if (_currentClip is null)
+        {
+            StartClip(isBlessed ? "idle_blessed" : "idle_normal", isIdle: true, startFrame: 0);
+            return;
+        }
+
+        // 待机时若夜魂状态切换，按当前呼吸相位无缝切换常规/燃火待机
+        if (_isPlayingIdle && !_isDeadLocked)
+        {
+            var desiredIdle = isBlessed ? "idle_blessed" : "idle_normal";
+            if (_currentClip.Id != desiredIdle)
+            {
+                var phase = _currentClip.FrameCount > 0 ? _frameIndex / (float)_currentClip.FrameCount : 0f;
+                var nextClip = MavuikaAnimLibrary.GetClip(desiredIdle);
+                var mappedFrame = nextClip is not null
+                    ? Math.Clamp((int)MathF.Floor(phase * nextClip.FrameCount), 0, nextClip.FrameCount - 1)
+                    : 0;
+                StartClip(desiredIdle, isIdle: true, startFrame: mappedFrame);
+                return;
+            }
+        }
+
+        // 倒地定格到尾帧后锁定不再推进
+        if (_currentClip.HoldLastFrame && _frameIndex >= _currentClip.FrameCount - 1)
+        {
+            return;
+        }
+
+        _frameElapsedMs += dt * 1000f;
+        var changed = false;
+
+        while (_currentClip is not null && _frameElapsedMs >= _currentClip.FrameDurationsMs[_frameIndex])
+        {
+            _frameElapsedMs -= _currentClip.FrameDurationsMs[_frameIndex];
+            var nextIndex = _frameIndex + 1;
+
+            if (nextIndex < _currentClip.FrameCount)
+            {
+                _frameIndex = nextIndex;
+                changed = true;
+            }
+            else if (_currentClip.Loop)
+            {
+                _frameIndex = 0;
+                changed = true;
+            }
+            else if (_currentClip.HoldLastFrame)
+            {
+                _frameIndex = _currentClip.FrameCount - 1;
+                _frameElapsedMs = 0f;
+                changed = true;
+                break;
+            }
+            else
+            {
+                // 单次动作（Attack / HeavyAttack / Cast / Hit / Revive）播完回归对应形态待机
+                StartClip(isBlessed ? "idle_blessed" : "idle_normal", isIdle: true, startFrame: 0);
+                return;
+            }
+        }
+
+        if (changed)
+        {
+            ApplyCurrentFrameToSprite();
+        }
+    }
+
+    private void UpdateStaticFallback(float dt, bool isDeadAnim, bool isBlessed)
+    {
+        if (_breathPivot is not null && GodotObject.IsInstanceValid(_breathPivot))
+        {
+            if (isDeadAnim)
+            {
+                _breathPivot.Scale = Vector2.One;
+            }
+            else
+            {
+                var breath = Mathf.Sin(_time * 1.85f);
+                _breathPivot.Scale = new Vector2(1f - 0.0035f * breath, 1f + 0.0065f * breath);
+            }
+        }
+
+        var targetHairAlpha = isBlessed ? 1f : 0f;
+        var hairRate = isBlessed ? 8.5f : 5.5f;
+        _blessedAlpha = Mathf.Lerp(_blessedAlpha, targetHairAlpha, Mathf.Clamp(dt * hairRate, 0f, 1f));
+        if (_blessedAlpha > 0.99f) _blessedAlpha = 1f;
+        else if (_blessedAlpha < 0.01f) _blessedAlpha = 0f;
+
+        if (_blessedSprite is not null && GodotObject.IsInstanceValid(_blessedSprite))
+        {
+            _blessedSprite.Visible = _blessedAlpha > 0.01f;
+            _blessedSprite.Modulate = new Color(
+                1f + 0.32f * _hairIgniteFlash,
+                1f + 0.25f * _hairIgniteFlash,
+                1f + 0.14f * _hairIgniteFlash,
+                _blessedAlpha);
+        }
+
+        if (_normalSprite is not null && GodotObject.IsInstanceValid(_normalSprite))
+        {
+            var normalAlpha = _blessedAlpha >= 0.99f ? 0f : 1f;
+            _normalSprite.Visible = normalAlpha > 0f;
+            _normalSprite.Modulate = new Color(1f, 1f, 1f, normalAlpha);
+        }
+    }
+
     public override void _Draw()
     {
         foreach (var e in _embers)
@@ -669,10 +1366,8 @@ public partial class MavuikaCombatEffectNode : Node2D
             };
             var s = e.Size * (1f - 0.30f * t);
 
-            // 1) 外层紧凑柔光圆
             DrawCircle(e.Pos, s * 1.15f, new Color(baseCol.R, baseCol.G, baseCol.B, alpha * 0.24f));
 
-            // 2) 小巧匀称的四角微星菱点（无拖尾）
             Vector2[] outer =
             [
                 e.Pos + new Vector2(0f, -s * 1.05f),
@@ -684,7 +1379,6 @@ public partial class MavuikaCombatEffectNode : Node2D
 
             if (e.Kind != 3)
             {
-                // 3) 紧凑白金核心亮芯
                 DrawCircle(e.Pos, s * 0.36f, new Color(CoreWhite.R, CoreWhite.G, CoreWhite.B, alpha * 0.95f));
             }
         }

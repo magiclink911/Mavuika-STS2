@@ -1,0 +1,29 @@
+[
+  {
+    "Label": "Mavuika v0.2.05-draft (SL=1)",
+    "Runs": 1000,
+    "Act2Pct": 98.9,
+    "Act3Pct": 93,
+    "WinPct": 82.89999999999999,
+    "WinNoSlPct": 65.5,
+    "Ci95Half": 2.333626736219827,
+    "AvgFloor": 46.516,
+    "WinDeckSize": 32.30759951749096,
+    "WinElites": 4.7092882991556095,
+    "AvgSlTriggers": 0.482,
+    "AvgSlRescues": 0.117,
+    "MsPerRun": 78.4494955,
+    "TopDeaths": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ]
+  }
+]

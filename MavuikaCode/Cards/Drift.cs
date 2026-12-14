@@ -14,7 +14,7 @@ public class Drift() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetT
     public const int BurstCost = 5;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), EnergyHoverTip];
+        [.. FlamestriderHandler.TipsFor(this), HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip, EnergyHoverTip];
 
     protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 

@@ -15,7 +15,8 @@ public class NightsoulWard() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommo
 {
     public override bool GainsBlock => true;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.Get(Owner) > 0;
 

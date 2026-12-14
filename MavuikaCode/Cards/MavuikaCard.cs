@@ -5,6 +5,8 @@ using Godot;
 using Mavuika.MavuikaCode.Character;
 using Mavuika.MavuikaCode.Extensions;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 
 namespace Mavuika.MavuikaCode.Cards;
 
@@ -34,6 +36,11 @@ public abstract class MavuikaCard(int cost, CardType type, CardRarity rarity, Ta
     // 使用明亮版「彩焰」双色着色器染色普通/罕见/稀有卡框，保留先古卡框原貌。
     public override Material? CreateCustomFrameMaterial =>
         Rarity == CardRarity.Ancient ? null : UI.CaiflameCardFrame.GetMaterialFor(this);
+
+    /// <summary>供迸发相关卡牌复用的「夜魂」静态资源提示。</summary>
+    protected static IHoverTip NightsoulHoverTip => new HoverTip(
+        new LocString("static_hover_tips", "MAVUIKA_NIGHTSOUL.title"),
+        new LocString("static_hover_tips", "MAVUIKA_NIGHTSOUL.description"));
 
     /// <summary>当因自定义条件不可打出时，返回角色头顶气泡提示文本。</summary>
     public virtual MegaCrit.Sts2.Core.Localization.LocString? GetCustomUnplayableDialogue() => null;

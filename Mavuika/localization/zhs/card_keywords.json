@@ -1,0 +1,14 @@
+{
+  "MAVUIKA-NIGHTSOULBLESSED.title": "夜魂加持",
+  "MAVUIKA-NIGHTSOULBLESSED.description": "当你拥有夜魂值时，处于夜魂加持状态。由0变为大于0时触发[gold]燃火[/gold]，降为0时触发[gold]熄火[/gold]。",
+  "MAVUIKA-IGNITE.title": "燃火",
+  "MAVUIKA-IGNITE.description": "当你的夜魂值由0变为大于0（进入夜魂加持状态）时，视为[gold]燃火[/gold]。",
+  "MAVUIKA-EXTINGUISH.title": "熄火",
+  "MAVUIKA-EXTINGUISH.description": "当你的夜魂值由大于0降为0（退出夜魂加持状态）时，视为[gold]熄火[/gold]。",
+  "MAVUIKA-BURST.title": "迸发",
+  "MAVUIKA-BURST.description": "迸发后的数字表示消耗的夜魂。迸发固定数值时，夜魂足够才会触发对应效果。迸发X会消耗全部夜魂，X等于实际消耗量。",
+  "MAVUIKA-SACRIFICE.title": "牺牲",
+  "MAVUIKA-SACRIFICE.description": "这张牌会让你失去生命。",
+  "MAVUIKA-FLAMESTRIDER.title": "驰轮车",
+  "MAVUIKA-FLAMESTRIDER.description": "本回合打出驰轮车牌后，你[gold]手牌[/gold]中耗能最高的一张驰轮车牌在本回合的耗能减少1。"
+}

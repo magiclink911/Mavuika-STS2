@@ -132,7 +132,7 @@ public class MoltenFlamePower : Powers.MavuikaPower
     }
 }
 
-/// <summary>火墙：获得格挡，下回合开始抽牌（使用官方 DrawCardsNextTurnPower 与 ModifyBlockAdditive）。</summary>
+/// <summary>火墙：获得 9(12) 点格挡；夜魂加持时下回合开始抽 2 张牌。</summary>
 public class FireWall() : MavuikaCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override bool GainsBlock => true;
@@ -140,35 +140,25 @@ public class FireWall() : MavuikaCard(1, CardType.Skill, CardRarity.Common, Targ
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
 
-    public const int BlessedBonus = 3;
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(7m, ValueProp.Move),
-        new CardsVar(2),
-        CombatTracker.BlessedFlagVar()
+        new BlockVar(9m, ValueProp.Move),
+        new CardsVar(2)
     ];
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
-    public override decimal ModifyBlockAdditive(
-        Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
-    {
-        if (cardSource != this || Owner is null || target != Owner.Creature || !Nightsoul.IsBlessed(Owner))
-        {
-            return 0m;
-        }
-
-        return BlessedBonus;
-    }
-
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var wasBlessed = Nightsoul.IsBlessed(Owner);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
 
-        await PowerCmd.Apply<DrawCardsNextTurnPower>(
-            choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
+        if (wasBlessed)
+        {
+            await PowerCmd.Apply<DrawCardsNextTurnPower>(
+                choiceContext, Owner.Creature, DynamicVars.Cards.BaseValue, Owner.Creature, this);
+        }
     }
 }

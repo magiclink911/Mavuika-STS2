@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>横劈：造成伤害，迸发 10 点夜魂回能，若以此法退出夜魂加持则抽 1 张牌。</summary>
+/// <summary>横劈：造成 10(14) 点伤害；迸发 10 回 1 点能量。</summary>
 public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
     public const int BurstCost = 10;
@@ -15,6 +15,7 @@ public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         EnergyHoverTip
     ];
 
@@ -26,11 +27,7 @@ public class SideSlash() : MavuikaCard(1, CardType.Attack, CardRarity.Common, Ta
         new EnergyVar(1)
     ];
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(3m);
-        DynamicVars.Energy.UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

@@ -1,4 +1,5 @@
 using System.Linq;
+using Mavuika.MavuikaCode.Character;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -6,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -16,51 +18,78 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>圣火相传：从抽牌堆里挑牌，本回合降费（带驰轮车词条）。</summary>
+/// <summary>圣火相传：从 3 张随机玛薇卡卡牌中选择 1 张加入手牌，本回合耗能变为 0（消耗；升级后候选牌均已升级）。</summary>
 public class SacredFlameLegacy() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [MavuikaKeywords.Flamestrider];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [.. FlamestriderHandler.TipsFor(this), EnergyHoverTip];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CardsVar(1),
-        new EnergyVar(1)
-    ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [EnergyHoverTip];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var picked = cardPlay.IsAutoPlay
-            ? PileType.Draw.GetPile(Owner).Cards
-                .Where(c => c != this)
-                .Take(DynamicVars.Cards.IntValue)
-                .ToList()
-            : (await CardSelectCmd.FromCombatPile(
-                choiceContext,
-                PileType.Draw.GetPile(Owner),
-                Owner,
-                new CardSelectorPrefs(SelectionScreenPrompt, DynamicVars.Cards.IntValue),
-                c => c != this)).ToList();
+        var pool = ModelDb.CardPool<MavuikaCardPool>()
+            .GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint)
+            .Where(c => c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare
+                && c.CanBeGeneratedInCombat
+                && c.Id != Id
+                && c is not UnstableBurning)
+            .GroupBy(c => c.Id)
+            .Select(g => g.First())
+            .ToList();
 
-        foreach (var card in picked.ToList())
+        if (pool.Count == 0)
         {
-            if (IsUpgraded && !card.IsUpgraded && card.IsUpgradable)
-            {
-                CardCmd.Upgrade(card);
-            }
-
-            await CardPileCmd.Add(card, PileType.Hand);
-            card.EnergyCost.AddThisTurnOrUntilPlayed(-1, reduceOnly: true);
-            card.InvokeEnergyCostChanged();
+            return;
         }
 
+        var options = CardFactory.GetDistinctForCombat(
+                Owner, pool, Math.Min(3, pool.Count), Owner.RunState.Rng.CombatCardGeneration)
+            .ToList();
+
+        if (options.Count == 0)
+        {
+            return;
+        }
+
+        if (IsUpgraded)
+        {
+            foreach (var opt in options)
+            {
+                if (!opt.IsUpgraded && opt.IsUpgradable)
+                {
+                    opt.UpgradeInternal();
+                    opt.FinalizeUpgradeInternal();
+                }
+            }
+        }
+
+        CardModel? chosen;
+        if (options.Count == 1 || cardPlay.IsAutoPlay)
+        {
+            chosen = options[0];
+        }
+        else
+        {
+            var selected = await CardSelectCmd.FromSimpleGrid(
+                choiceContext,
+                options,
+                Owner,
+                new CardSelectorPrefs(SelectionScreenPrompt, 1));
+            chosen = selected.FirstOrDefault();
+        }
+
+        if (chosen is null)
+        {
+            return;
+        }
+
+        chosen.EnergyCost.SetThisTurnOrUntilPlayed(0);
+        await CardPileCmd.AddGeneratedCardToCombat(chosen, PileType.Hand, Owner);
         NightsoulDamageHandler.RefreshHandPreviews(Owner);
     }
 }
 
-/// <summary>燃素汲取：抽牌，迸发 10 点夜魂获得能量；否则获得 10 点夜魂。</summary>
+/// <summary>燃素汲取：迸发 10 抽 1(2) 张牌并获得 2 点能量；若未触发，获得 10 点夜魂。</summary>
 public class FuelDraw() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public const int BurstCost = 10;
@@ -68,6 +97,7 @@ public class FuelDraw() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, Ta
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         EnergyHoverTip
     ];
 
@@ -84,28 +114,26 @@ public class FuelDraw() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, Ta
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-
-        if (Burst.CanPay(Owner, BurstCost))
-        {
-            await Burst.Pay(Owner, BurstCost, this);
-            await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, Owner);
-        }
-        else
+        if (!Burst.CanPay(Owner, BurstCost))
         {
             await Nightsoul.Gain(Owner, DynamicVars["Nightsoul"].IntValue, this);
+            return;
         }
+
+        await Burst.Pay(Owner, BurstCost, this);
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, Owner);
     }
 }
 
-/// <summary>决斗架势：未处于夜魂加持时点亮夜魂并抽牌；夜魂加持时直接获得大量格挡。</summary>
+/// <summary>决斗架势：未处于夜魂加持时点亮夜魂并抽牌；夜魂加持时直接获得格挡。</summary>
 public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override bool GainsBlock => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(14m, ValueProp.Move),
+        new BlockVar(11m, ValueProp.Move),
         new CardsVar(2),
         new DynamicVar("NightsoulGain", 5m),
         CombatTracker.BlessedFlagVar()
@@ -113,7 +141,7 @@ public class DuelStance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, 
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(4m);
+        DynamicVars.Block.UpgradeValueBy(3m);
         DynamicVars.Cards.UpgradeValueBy(1m);
     }
 
@@ -144,7 +172,7 @@ public class FlameDance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, 
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override bool ShouldGlowGoldInternal => Burst.CanPay(Owner, BurstCost);
 
@@ -202,11 +230,11 @@ public class AshenPrice() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, 
     }
 }
 
-/// <summary>纳塔之誓：回合开始时迸发 5 点夜魂，获得力量。</summary>
+/// <summary>纳塔之誓：回合开始时迸发 5 获得力量。</summary>
 public class NatlanOath() : MavuikaCard(0, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Burst), NightsoulHoverTip];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -231,7 +259,8 @@ public class NatlanOathPower : Powers.MavuikaPower
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterSideTurnStart(
+    /// <summary>放在 AfterSideTurnStartLate 结算，确保晚于「余烬不熄 / 火神形态」的回夜魂。</summary>
+    public override async Task AfterSideTurnStartLate(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)

@@ -29,11 +29,7 @@ public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common
         new CardsVar(1)
     ];
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars["NightsoulGain"].UpgradeValueBy(5m);
-        DynamicVars.Cards.UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -72,6 +68,7 @@ public class BlazeAmbition() : MavuikaCard(1, CardType.Power, CardRarity.Uncommo
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed),
         EnergyHoverTip
     ];
@@ -148,7 +145,11 @@ public class BlazeAmbitionPower : MavuikaPower
         DynamicVars["MultiStack"].BaseValue = _fallbacks.Count > 1 ? 1m : 0m;
     }
 
-    public override async Task AfterSideTurnStart(
+    /// <summary>
+    /// 放在 AfterSideTurnStartLate 阶段结算：确保永远晚于「余烬不熄 / 火神形态」的 AfterSideTurnStart 回夜魂，
+    /// 无论玩家先打哪张能力，0 夜魂开局回合都会先由余烬不熄补 5 夜魂，再由焚天之志迸发 5 获 1 能量并触发熄火 AOE。
+    /// </summary>
+    public override async Task AfterSideTurnStartLate(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
@@ -210,6 +211,7 @@ public class UndyingEmbersPower : MavuikaPower
             player.Creature);
     }
 
+    /// <summary>保留在 AfterSideTurnStart（先于焚天之志/纳塔之誓的 AfterSideTurnStartLate），确保永远先回夜魂。</summary>
     public override async Task AfterSideTurnStart(
         CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {

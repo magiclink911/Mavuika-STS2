@@ -48,10 +48,12 @@
         <Compile Remove="materials/**" />
         <Compile Remove="shaders/**" />
         <Compile Remove="images/**" />
+        <Compile Remove="tools/**" />
         <EmbeddedResource Remove="Mavuika/**" />
         <EmbeddedResource Remove="materials/**" />
         <EmbeddedResource Remove="shaders/**" />
         <EmbeddedResource Remove="images/**" />
+        <EmbeddedResource Remove="tools/**" />
     </ItemGroup>
 
     <ItemGroup>

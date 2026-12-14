@@ -21,14 +21,14 @@ public class CrouchGuard() : MavuikaCard(1, CardType.Skill, CardRarity.Common, T
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(8m, ValueProp.Move),
-        new DynamicVar("ExtraBlock", 5m),
+        new BlockVar(6m, ValueProp.Move),
+        new DynamicVar("ExtraBlock", 6m),
         new DynamicVar("NightsoulGain", 5m)
     ];
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(3m);
+        DynamicVars.Block.UpgradeValueBy(2m);
         DynamicVars["ExtraBlock"].UpgradeValueBy(2m);
     }
 

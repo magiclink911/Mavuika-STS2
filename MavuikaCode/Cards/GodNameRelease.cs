@@ -17,6 +17,7 @@ public class GodNameRelease() : MavuikaCard(1, CardType.Attack, CardRarity.Commo
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
     [
         HoverTipFactory.FromKeyword(MavuikaKeywords.Burst),
+        NightsoulHoverTip,
         HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish)
     ];
 
@@ -24,7 +25,7 @@ public class GodNameRelease() : MavuikaCard(1, CardType.Attack, CardRarity.Commo
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(8m, ValueProp.Move)
+        new DamageVar(7m, ValueProp.Move)
     ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);

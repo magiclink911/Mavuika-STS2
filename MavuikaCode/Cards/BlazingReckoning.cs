@@ -12,10 +12,10 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>炽热清算：2 费稀有攻击（消耗），造成等同于本局游戏累计战斗内自伤两倍的伤害；升级费用 -1。</summary>
+/// <summary>炽热清算：2 费稀有攻击（消耗），造成等同于本局游戏累计战斗内自伤的伤害；升级费用 -1。</summary>
 public class BlazingReckoning() : MavuikaCard(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
-    public const int SelfDamageMultiplier = 2;
+    public const int SelfDamageMultiplier = 1;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
