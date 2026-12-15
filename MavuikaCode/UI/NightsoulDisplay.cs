@@ -197,8 +197,8 @@ public partial class NightsoulDisplay : HBoxContainer
             ? $"当前夜魂：{countText}\n" +
               $"加持状态：{statusText}\n" +
               $"攻击增伤：{bonusText}\n\n" +
-              $"每点夜魂提高 [gold]{perPctStr}%[/gold] 攻击伤害\n" +
-              $"回合结束失去 [orange]{decay}[/orange] 点夜魂"
+              $"每点夜魂提高[gold]{perPctStr}%[/gold]攻击伤害\n" +
+              $"回合结束失去[orange]{decay}[/orange]点夜魂"
             : $"Current Nightsoul: {countText}\n" +
               $"Blessing: {statusText}\n" +
               $"Attack Bonus: {bonusText}\n\n" +
