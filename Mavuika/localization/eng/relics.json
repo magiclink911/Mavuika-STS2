@@ -1,12 +1,12 @@
 {
   "MAVUIKA-HEART_OF_FIRE.title": "Pyro Gnosis",
-  "MAVUIKA-HEART_OF_FIRE.description": "At the start of combat, after drawing your opening hand, gain [blue]10[/blue] [gold]Nightsoul[/gold].",
+  "MAVUIKA-HEART_OF_FIRE.description": "At the start of combat, gain [blue]10[/blue] [gold]Nightsoul[/gold].",
   "MAVUIKA-HEART_OF_FIRE.flavor": "\"For wishes they embark upon the pilgrimage, for the strongest name they clash in strife...\n\"And in the end, they burn to ash within the cataclysmic flame for their dreams.\n\"If the primal heart remains amid the embers, then they have attained the truth of Genshin.\"",
   "MAVUIKA-BURNING_HEART_OF_FIRE.title": "Blazing Pyro Gnosis",
-  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "At the start of combat, after drawing your opening hand, gain [blue]10[/blue] [gold]Nightsoul[/gold]. Each [blue]1[/blue] [gold]Nightsoul[/gold] increases Attack damage by [blue]1.5%[/blue] instead of [blue]1%[/blue].",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "At the start of combat, gain [blue]10[/blue] [gold]Nightsoul[/gold]. Each [gold]Nightsoul[/gold] increases Attack damage by [blue]1.5%[/blue].",
   "MAVUIKA-BURNING_HEART_OF_FIRE.flavor": "\"The Pyro Archon never walks alone. When the returning flame illuminates the long night, the wishes of countless generations blaze as an undying sun.\"",
   "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "A Thousand Blazing Suns",
-  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "At the start of each combat, shuffle [blue]{Cards}[/blue] [gold]Phlogiston[/gold] into your [gold]Draw Pile[/gold].\nYour per-turn limit for [gold]Phlogiston[/gold] is increased to [blue]{Limit}[/blue].",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "At the start of combat, shuffle [blue]{Cards}[/blue] [gold]Phlogiston[/gold] into your [gold]Draw Pile[/gold].\nPer-turn [gold]Phlogiston[/gold] limit is changed to [blue]{Limit}[/blue].",
   "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "\"Perhaps in the eyes of the deep, endless night, even the sun is merely a dim star.\"\n\"Yet cruel and treacherous fate—the one thing it has never been able to steal is hope.\"",
   "SEA_GLASS.MAVUIKA-MAVUIKA.title": "Prismatic Flame Glass"
 }

@@ -3,14 +3,14 @@
   "name": "玛薇卡 / Mavuika",
   "author": "苦花 / Nigahana",
   "description": "《原神》纳塔火神玛薇卡同人角色模组（中英双语）— 105 张全精绘卡牌、双形态战斗动画、动态选人壁纸与专属音效。| Unofficial Genshin Impact Mavuika character mod (CN/EN) with 105 cards, animations & SFX.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "min_game_version": "0.111.0",
   "has_pck": true,
   "has_dll": true,
   "dependencies": [
     {
       "id": "BaseLib",
-      "min_version": "3.4.8"
+      "min_version": "3.4.10"
     },
     {
       "id": "STS2-RitsuLib",
