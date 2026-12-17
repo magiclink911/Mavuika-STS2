@@ -186,11 +186,15 @@ public partial class NightsoulDisplay : HBoxContainer
         var totalPct = current * perPct;
         var perPctStr = perPct.ToString("0.#", CultureInfo.InvariantCulture);
         var totalPctStr = totalPct.ToString("0.#", CultureInfo.InvariantCulture);
-        var isChinese = LocManager.Instance?.Language is "zhs" or "zht";
+        var lang = LocManager.Instance?.Language;
+        var isChinese = lang is "zhs" or "zht";
+        var isRussian = lang is "rus";
         var countText = isBlessed ? $"[gold]{current}/{max}[/gold]" : $"{current}/{max}";
         var statusText = isChinese
             ? (isBlessed ? "[green]夜魂加持中[/green]" : "未处于加持")
-            : (isBlessed ? "[green]Nightsoul's Blessing Active[/green]" : "Inactive");
+            : isRussian
+                ? (isBlessed ? "[green]Благословение Ночного духа[/green]" : "Неактивно")
+                : (isBlessed ? "[green]Nightsoul's Blessing Active[/green]" : "Inactive");
         var bonusText = isBlessed ? $"[gold]+{totalPctStr}%[/gold]" : "+0%";
 
         var desc = isChinese
@@ -199,11 +203,17 @@ public partial class NightsoulDisplay : HBoxContainer
               $"攻击增伤：{bonusText}\n\n" +
               $"每点夜魂提高[gold]{perPctStr}%[/gold]攻击伤害\n" +
               $"回合结束失去[orange]{decay}[/orange]点夜魂"
-            : $"Current Nightsoul: {countText}\n" +
-              $"Blessing: {statusText}\n" +
-              $"Attack Bonus: {bonusText}\n\n" +
-              $"Each Nightsoul increases Attack damage by [gold]{perPctStr}%[/gold]\n" +
-              $"Lose [orange]{decay}[/orange] Nightsoul at end of turn";
+            : isRussian
+                ? $"Ночной дух: {countText}\n" +
+                  $"Статус: {statusText}\n" +
+                  $"Бонус к урону Атак: {bonusText}\n\n" +
+                  $"Каждое очко Ночного духа усиливает урон Атак на [gold]{perPctStr}%[/gold]\n" +
+                  $"В конце хода теряется [orange]{decay}[/orange] очк. Ночного духа"
+                : $"Current Nightsoul: {countText}\n" +
+                  $"Blessing: {statusText}\n" +
+                  $"Attack Bonus: {bonusText}\n\n" +
+                  $"Each Nightsoul increases Attack damage by [gold]{perPctStr}%[/gold]\n" +
+                  $"Lose [orange]{decay}[/orange] Nightsoul at end of turn";
 
         var tip = new HoverTip(
             new LocString("static_hover_tips", "MAVUIKA_NIGHTSOUL.title"),

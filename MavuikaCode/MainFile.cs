@@ -106,13 +106,17 @@ public partial class MainFile : Node
             {
                 try
                 {
-                    var isChinese = LocManager.Instance?.Language is "zhs" or "zht";
+                    var lang = LocManager.Instance?.Language;
+                    var isChinese = lang is "zhs" or "zht";
+                    var isRussian = lang is "rus";
 
                     if (card is Cards.BurningHeart && card.Pile?.Type != PileType.Hand)
                     {
                         description += isChinese
                             ? "\n[gold]（可以被力量影响）[/gold]"
-                            : "\n[gold](Affected by Strength)[/gold]";
+                            : isRussian
+                                ? "\n[gold](Зависит от Силы)[/gold]"
+                                : "\n[gold](Affected by Strength)[/gold]";
                     }
 
                     if (card.Type != CardType.Attack)
@@ -139,7 +143,9 @@ public partial class MainFile : Node
 
                     description += isChinese
                         ? $"\n[gold]死生之炉[/gold]：打出时失去{cost}点生命。"
-                        : $"\n[gold]Crucible of Life[/gold]: Lose {cost} HP when played.";
+                        : isRussian
+                            ? $"\n[gold]Горнило жизни и смерти[/gold]: при розыгрыше вы теряете {cost} ОЗ."
+                            : $"\n[gold]Crucible of Life[/gold]: Lose {cost} HP when played.";
                 }
                 catch (Exception e)
                 {

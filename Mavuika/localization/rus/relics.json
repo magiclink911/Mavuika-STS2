@@ -1,0 +1,12 @@
+{
+  "MAVUIKA-HEART_OF_FIRE.title": "Пиро Сердце Бога",
+  "MAVUIKA-HEART_OF_FIRE.description": "В начале боя дает [blue]10[/blue] очк. [gold]Ночного духа[/gold].",
+  "MAVUIKA-HEART_OF_FIRE.flavor": "«Ради желаний они идут в паломничество, ради имени сильнейшего сходятся в битве…\n«И в конце ради мечты сгорают дотла в гибельном пламени.\n«Если же в пепле сохранилось изначальное сердце — значит, они постигли истину Геншина».",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.title": "Пылающее Пиро Сердце Бога",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.description": "В начале боя дает [blue]10[/blue] очк. [gold]Ночного духа[/gold]. Каждое очко [gold]Ночного духа[/gold] усиливает урон Атак на [blue]1,5%[/blue].",
+  "MAVUIKA-BURNING_HEART_OF_FIRE.flavor": "«Пиро Архонт никогда не идет одна. Когда пламя возвращения озаряет долгую ночь, мечты бесчисленных поколений вспыхивают негасимым солнцем».",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.title": "Тысяча ослепительных солнц",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.description": "В начале боя замешивает [blue]{Cards}[/blue] [gold]Флогистон[/gold] в [gold]стопку добора[/gold].\nЛимит срабатываний [gold]Флогистона[/gold] за ход увеличивается до [blue]{Limit}[/blue].",
+  "MAVUIKA-THOUSAND_BLAZING_SUNS.flavor": "«Быть может, в глазах глубокой, бесконечной ночи даже солнце — лишь тусклая звезда.\n«Но жестокая и коварная судьба так и не смогла отнять одно — надежду».",
+  "SEA_GLASS.MAVUIKA-MAVUIKA.title": "Стеклышко цветного пламени"
+}

@@ -1,0 +1,17 @@
+{
+  "MAVUIKA-MAVUIKA.title": "Мавуика",
+  "MAVUIKA-MAVUIKA.titleObject": "Мавуику",
+  "MAVUIKA-MAVUIKA.description": "Мавуика из «Кионгози», бесспорный лидер Натлана. Нося титул сильнейшего воина, она одинаково уважает любую жизнь — великую и малую.",
+  "MAVUIKA-MAVUIKA.pronounObject": "её",
+  "MAVUIKA-MAVUIKA.possessiveAdjective": "её",
+  "MAVUIKA-MAVUIKA.pronounPossessive": "её",
+  "MAVUIKA-MAVUIKA.pronounSubject": "она",
+  "MAVUIKA-MAVUIKA.goldMonologue": "[sine]Быть может, этим можно купить победу…[/sine]",
+  "MAVUIKA-MAVUIKA.eventDeathPrevention": "Вспышка пламени приняла удар на себя.",
+  "MAVUIKA-MAVUIKA.aromaPrinciple": "[sine][red]Воля, готовая испепелить всё дотла.[/red][/sine]",
+  "MAVUIKA-MAVUIKA.cardsModifierTitle": "Карты Мавуики",
+  "MAVUIKA-MAVUIKA.cardsModifierDescription": "Карты Мавуики теперь могут появляться в наградах и у Торговца.",
+  "MAVUIKA-MAVUIKA.banter.alive.endTurnPing": "Пора ускориться.",
+  "MAVUIKA-MAVUIKA.banter.dead.endTurnPing": "Легенда… подошла к концу…",
+  "MAVUIKA-MAVUIKA.bestiaryQuote": "Эту тварь я ещё не побеждала."
+}

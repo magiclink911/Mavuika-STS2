@@ -1,0 +1,14 @@
+{
+  "MAVUIKA-NIGHTSOULBLESSED.title": "Благословение Ночного духа",
+  "MAVUIKA-NIGHTSOULBLESSED.description": "Активно, пока у вас есть очки [gold]Ночного духа[/gold]. При переходе с 0 к положительному значению срабатывает [gold]Возгорание[/gold], а при падении до 0 — [gold]Затухание[/gold].",
+  "MAVUIKA-IGNITE.title": "Возгорание",
+  "MAVUIKA-IGNITE.description": "Срабатывает, когда ваш [gold]Ночной дух[/gold] поднимается с 0 выше (вход в [gold]Благословение Ночного духа[/gold]).",
+  "MAVUIKA-EXTINGUISH.title": "Затухание",
+  "MAVUIKA-EXTINGUISH.description": "Срабатывает, когда ваш [gold]Ночной дух[/gold] падает до 0 (выход из [gold]Благословения Ночного духа[/gold]).",
+  "MAVUIKA-BURST.title": "Вспышка",
+  "MAVUIKA-BURST.description": "Число после [gold]Вспышки[/gold] указывает расход [gold]Ночного духа[/gold]. Фиксированная [gold]Вспышка[/gold] срабатывает только при достаточном запасе. [gold]Вспышка[/gold] X тратит весь [gold]Ночной дух[/gold], где X — потраченное количество.",
+  "MAVUIKA-SACRIFICE.title": "Жертва",
+  "MAVUIKA-SACRIFICE.description": "Эта карта отнимает у вас ОЗ.",
+  "MAVUIKA-FLAMESTRIDER.title": "Пламецикл",
+  "MAVUIKA-FLAMESTRIDER.description": "После розыгрыша карты [gold]Пламецикла[/gold] самая дорогая карта [gold]Пламецикла[/gold] в вашей [gold]руке[/gold] стоит на 1 меньше до конца хода или до розыгрыша."
+}
