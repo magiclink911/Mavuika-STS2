@@ -13,42 +13,43 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>燃烧猛击：失去生命换高一档的伤害。</summary>
+/// <summary>燃烧猛击：失去 2 点生命，造成 14(18) 点伤害，获得 10 点夜魂。</summary>
 public class BurningStrike() : MavuikaCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [NightsoulHoverTip];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(15m, ValueProp.Move),
-        new DynamicVar("HpLossReal", 3m),
-        new DynamicVar("HpLossBlessed", 2m),
-        CombatTracker.BlessedFlagVar()
+        new HpLossVar(2m),
+        new DamageVar(14m, ValueProp.Move),
+        new DynamicVar("NightsoulGain", 10m)
     ];
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
-
-    protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var hpLoss = Nightsoul.IsBlessed(Owner)
-            ? DynamicVars["HpLossBlessed"].BaseValue
-            : DynamicVars["HpLossReal"].BaseValue;
-
         await CreatureCmd.Damage(
-            choiceContext, Owner.Creature, hpLoss,
+            choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,
             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
+
+        if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+        {
+            return;
+        }
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
+
+        if (!CombatManager.Instance.IsOverOrEnding && !Owner.Creature.IsDead)
+        {
+            await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
+        }
     }
 }
 

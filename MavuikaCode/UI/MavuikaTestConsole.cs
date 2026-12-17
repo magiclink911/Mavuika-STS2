@@ -1157,7 +1157,7 @@ public partial class MavuikaTestConsole : CanvasLayer
         sb.AppendLine($"Character: {player.Character.GetType().Name}");
         sb.AppendLine($"Act: {run?.CurrentActIndex ?? -1} | TotalFloor: {run?.TotalFloor ?? 0}");
         sb.AppendLine($"HP: {player.Creature.CurrentHp}/{player.Creature.MaxHp} | Gold: {player.Gold}");
-        sb.AppendLine($"RunCombatSelfDamage: {BlazingReckoning.TotalSelfDamageInRun(player)} | StrongestNamePermanentStrength: +{StrongestNameHandler.GetPermanentStrength(player)}");
+        sb.AppendLine($"RunCombatSelfDamageCount: {BlazingReckoning.TotalSelfDamageCountInRun(player)} | StrongestNamePermanentStrength: +{StrongestNameHandler.GetPermanentStrength(player)}");
         sb.AppendLine($"Relics ({player.Relics.Count}): {string.Join(", ", player.Relics.Select(r => r.Id.Entry))}");
         sb.AppendLine($"Deck ({player.Deck.Cards.Count}): {string.Join(", ", player.Deck.Cards.Select(c => $"{c.Title}{(c.Enchantment is not null ? $"[{c.Enchantment.Id.Entry}]" : "")}"))}");
 
@@ -1293,12 +1293,12 @@ public partial class MavuikaTestConsole : CanvasLayer
         }
 
         var inCombat = CombatManager.Instance.IsInProgress;
-        var selfDmg = BlazingReckoning.TotalSelfDamageInRun(player);
+        var selfDmgCount = BlazingReckoning.TotalSelfDamageCountInRun(player);
         var permStr = StrongestNameHandler.GetPermanentStrength(player);
         var ns = inCombat ? $"{Nightsoul.Get(player)}/{Nightsoul.GetMax(player)}" : "-";
         var energy = inCombat ? $"{player.PlayerCombatState?.Energy ?? 0}" : "-";
 
-        var line1 = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局自伤(炽热清算) {selfDmg} | 最强之名永久力量 +{permStr} | 夜魂 {ns} | 能量 {energy}";
+        var line1 = $"生命 {player.Creature.CurrentHp}/{player.Creature.MaxHp} | 本局自伤次数(炽热清算) {selfDmgCount} | 最强之名永久力量 +{permStr} | 夜魂 {ns} | 能量 {energy}";
         if (!inCombat)
         {
             _debugInfoLabel.Text = line1;

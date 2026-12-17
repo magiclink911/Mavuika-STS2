@@ -280,13 +280,16 @@ public class NatlanOathPower : Powers.MavuikaPower
     }
 }
 
-/// <summary>不熄火种：打完回到手里。</summary>
-public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
+/// <summary>不熄火种：虚无；打完回到手里并在本回合内失去虚无。</summary>
+public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy), ITurnEtherealCard
 {
     public const int BlessedBonus = 1;
+    private bool _etherealSuppressedThisTurn;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.NightsoulBlessed), HoverTipFactory.FromKeyword(CardKeyword.Ethereal)];
 
     protected override bool ShouldGlowGoldInternal => Nightsoul.IsBlessed(Owner);
 
@@ -301,6 +304,20 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
 
     protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(2m);
 
+    public void RestoreEtherealIfSuppressed()
+    {
+        if (!_etherealSuppressedThisTurn)
+        {
+            return;
+        }
+
+        _etherealSuppressedThisTurn = false;
+        if (!Keywords.Contains(CardKeyword.Ethereal))
+        {
+            AddKeyword(CardKeyword.Ethereal);
+        }
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
@@ -311,7 +328,15 @@ public class UnquenchedEmber() : MavuikaCard(1, CardType.Attack, CardRarity.Unco
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
 
-        await CardPileCmd.Add(this, PileType.Hand);
+        if (!CombatManager.Instance.IsOverOrEnding && !Owner.Creature.IsDead)
+        {
+            await CardPileCmd.Add(this, PileType.Hand);
+            if (Keywords.Contains(CardKeyword.Ethereal))
+            {
+                CardCmd.RemoveKeyword(this, CardKeyword.Ethereal);
+                _etherealSuppressedThisTurn = true;
+            }
+        }
     }
 }
 

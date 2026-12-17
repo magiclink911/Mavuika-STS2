@@ -133,10 +133,17 @@ public class StrifeFlame() : MavuikaCard(1, CardType.Attack, CardRarity.Uncommon
     }
 }
 
-/// <summary>余烬求生：自伤换格挡，打完回到手中。</summary>
-public class EmberSurvival() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+/// <summary>余烬求生：虚无；自伤换格挡，打完回到手中并在本回合内失去虚无。</summary>
+public class EmberSurvival() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self), ITurnEtherealCard
 {
+    private bool _etherealSuppressedThisTurn;
+
     public override bool GainsBlock => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromKeyword(CardKeyword.Ethereal)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -146,15 +153,42 @@ public class EmberSurvival() : MavuikaCard(0, CardType.Skill, CardRarity.Common,
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2m);
 
+    public void RestoreEtherealIfSuppressed()
+    {
+        if (!_etherealSuppressedThisTurn)
+        {
+            return;
+        }
+
+        _etherealSuppressedThisTurn = false;
+        if (!Keywords.Contains(CardKeyword.Ethereal))
+        {
+            AddKeyword(CardKeyword.Ethereal);
+        }
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.Damage(
             choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue,
             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
 
+        if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead)
+        {
+            return;
+        }
+
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
 
-        await CardPileCmd.Add(this, PileType.Hand);
+        if (!CombatManager.Instance.IsOverOrEnding && !Owner.Creature.IsDead)
+        {
+            await CardPileCmd.Add(this, PileType.Hand);
+            if (Keywords.Contains(CardKeyword.Ethereal))
+            {
+                CardCmd.RemoveKeyword(this, CardKeyword.Ethereal);
+                _etherealSuppressedThisTurn = true;
+            }
+        }
     }
 }
 
