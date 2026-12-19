@@ -377,6 +377,7 @@ public class UnitedFront() : MavuikaCard(0, CardType.Power, CardRarity.Token, Ta
                 && c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare
                 && c.Id != Id
                 && c.Id != ModelDb.Card<HeroesPilgrimage>().Id
+                && c.Id != ModelDb.Card<SacredFlameArena>().Id
                 && (isMultiplayer || c.MultiplayerConstraint != CardMultiplayerConstraint.MultiplayerOnly)
                 && (!isMultiplayer || c.MultiplayerConstraint != CardMultiplayerConstraint.SingleplayerOnly))
             .ToList();

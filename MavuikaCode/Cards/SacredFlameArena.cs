@@ -8,26 +8,19 @@ using Mavuika.MavuikaCode.Powers;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>圣火竞技：本回合内既进入又退出过夜魂加持，则在回合结束时获得力量。</summary>
+/// <summary>圣火竞技：0 费罕见能力（升级固有），己方回合结束获得 1 点力量，敌人每两个回合结束获得 1 点力量。</summary>
 public class SacredFlameArena() : MavuikaCard(0, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-    [
-        HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite),
-        HoverTipFactory.FromKeyword(MavuikaKeywords.Extinguish),
-        HoverTipFactory.FromPower<StrengthPower>()
-    ];
+        [HoverTipFactory.FromPower<StrengthPower>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("StrengthGain", 2m)
+        new DynamicVar("StrengthGain", 1m),
+        new DynamicVar("EnemyInterval", SacredFlameArenaPower.EnemyTriggerInterval)
     ];
 
-    protected override void OnUpgrade()
-    {
-        AddKeyword(CardKeyword.Innate);
-        DynamicVars["StrengthGain"].UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

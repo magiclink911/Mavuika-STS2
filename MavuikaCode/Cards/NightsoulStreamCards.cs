@@ -15,31 +15,31 @@ using STS2RitsuLib.Cards.DynamicVars;
 
 namespace Mavuika.MavuikaCode.Cards;
 
-/// <summary>火种收集：0 费点火器，若以此法进入夜魂加持则抽牌。</summary>
+/// <summary>火种收集：0 费普通技能，获得 5 夜魂并抽 1 张牌，若以此法燃火再抽 1 张牌（升级获得保留）。</summary>
 public class EmberGathering() : MavuikaCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite)];
+        [HoverTipFactory.FromKeyword(MavuikaKeywords.Ignite), NightsoulHoverTip];
 
     protected override bool ShouldGlowGoldInternal => !Nightsoul.IsBlessed(Owner);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DynamicVar("NightsoulGain", 5m),
-        new CardsVar(1)
+        new CardsVar(1),
+        new DynamicVar("IgniteDraw", 1m)
     ];
 
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var wasBlessed = Nightsoul.IsBlessed(Owner);
         await Nightsoul.Gain(Owner, DynamicVars["NightsoulGain"].IntValue, this);
 
-        if (!wasBlessed && Nightsoul.IsBlessed(Owner))
-        {
-            await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        }
+        var drawCount = DynamicVars.Cards.BaseValue
+            + (!wasBlessed && Nightsoul.IsBlessed(Owner) ? DynamicVars["IgniteDraw"].BaseValue : 0m);
+        await CardPileCmd.Draw(choiceContext, drawCount, Owner);
     }
 }
 

@@ -197,18 +197,18 @@ public class FlameDance() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, 
     }
 }
 
-/// <summary>灰烬的代价：将弃牌堆和手牌洗回抽牌堆，回血抽牌。</summary>
-public class AshenPrice() : MavuikaCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>灰烬的代价：1 费罕见技能（消耗），将弃牌堆和手牌洗回抽牌堆，回 5 血抽 3(5) 张牌。</summary>
+public class AshenPrice() : MavuikaCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
-    public override bool CanBeGeneratedInCombat => false;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new HealVar(5m),
-        new CardsVar(5)
+        new CardsVar(3)
     ];
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(2m);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
